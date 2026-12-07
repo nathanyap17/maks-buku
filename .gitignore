@@ -16,6 +16,8 @@ backend/.data/
 
 # node / expo
 node_modules/
+# the published prototype keeps its font in a folder with this name
+!docs/app/assets/node_modules/
 .expo/
 mobile/android/
 mobile/ios/

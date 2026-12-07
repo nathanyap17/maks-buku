@@ -216,9 +216,24 @@ footer { background: var(--ink); color: #fff; padding-block: 2.5rem; font-size: 
 footer p + p { margin-top: 0.5rem; }
 footer :focus-visible { outline-color: #fff; }
 
+.more { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 2rem clamp(2rem, 6vw, 5rem); align-items: center; margin-top: clamp(3.5rem, 7vw, 5.5rem); }
+.more h3 { font-size: clamp(1.75rem, 3.4vw, 2.25rem); }
+.more > div > p { margin-top: 0.75rem; }
+.versus { display: grid; grid-template-columns: 1fr 1fr; margin-top: 1.5rem; border: 2px solid var(--ink); border-radius: 18px; overflow: hidden; box-shadow: 0 6px 0 var(--ink); }
+.versus > div { padding: 1rem 1.25rem; background: #DFF1FC; }
+.versus > div:nth-child(2) { background: var(--lavender); border-left: 2px solid var(--ink); }
+.versus b { display: block; font-size: 1rem; }
+.versus span { font-size: 1.25rem; font-weight: 700; }
+.versus p { grid-column: 1 / -1; margin: 0; padding: 0.875rem 1.25rem; background: var(--mint); border-top: 2px solid var(--ink); }
+.cardcloth { position: relative; border: 2px solid var(--ink); border-radius: 22px; padding: 6.5rem 1.5rem 1.5rem; background: conic-gradient(var(--marigold) 25%, var(--butter) 0 50%, var(--marigold) 0 75%, var(--butter) 0) 0 0 / 48px 48px; transform: rotate(2deg); }
+.cardcloth > div { background: #fff; border: 2px solid var(--ink); border-radius: 18px; padding: 4.5rem 1.25rem 1.25rem; text-align: center; }
+.cardcloth svg { position: absolute; top: 1.25rem; left: 50%; width: 9rem; height: 9rem; margin-left: -4.5rem; padding: 1rem; border-radius: 50%; border: 2px solid var(--ink); background: var(--marigold); overflow: visible; }
+.cardcloth strong { display: block; font: 800 1.5rem/1.2 var(--display); }
+.cardcloth ul { list-style: none; margin: 0.75rem 0 0; padding: 0; text-align: left; }
+.cardcloth li { display: flex; justify-content: space-between; border-bottom: 2px solid #DFF1FC; padding: 0.25rem 0; }
 @media (max-width: 80rem) { .stage .f2 { left: -3rem; } .stage .f3 { display: none; } }
 @media (max-width: 60rem) {
-  .hero, .split, .table, .get .wrap { grid-template-columns: minmax(0, 1fr); }
+  .hero, .split, .more, .table, .get .wrap { grid-template-columns: minmax(0, 1fr); }
   .susan { max-width: 33rem; margin-inline: auto; }
   .reasons, .steps { grid-template-columns: minmax(0, 1fr); }
   .steps li + li { border-left: 0; border-top: 2px solid var(--ink); }
@@ -414,7 +429,7 @@ footer :focus-visible { outline-color: #fff; }
     <svg class="dish edge" style="left:2vw;top:-3.5rem" viewBox="0 0 120 120" aria-hidden="true"><use href="#tehtarik"/></svg>
     <div class="wrap">
       <h2>One place to collect, complete and cook from</h2>
-      <p class="lead">The app has two tabs, large text in English and Chinese, and no sign-up. She can use her voice instead of the keyboard.</p>
+      <p class="lead">The app has large text in English, Chinese or both, and no sign-up. She can use her voice instead of the keyboard, and change any line later.</p>
       <ol class="steps">
         <li>
           <svg viewBox="0 0 240 150" aria-hidden="true" stroke="#182232" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
@@ -439,6 +454,23 @@ footer :focus-visible { outline-color: #fff; }
           <h3>3. Cook and ask</h3><p>At the stove she taps the mic, asks “<span lang="zh-Hans">这个鸡要 steam 多久？</span>” and hears a short answer from her own recipe.</p>
         </li>
       </ol>
+      <div class="more">
+        <div>
+          <h3>See how others cook it</h3>
+          <p>Ask for less oil or something more tender. The app searches recipe websites, links each one, and sets their version beside hers.</p>
+          <div class="versus">
+            <div><b>Hers</b><span>Steamed egg with warm water</span></div>
+            <div><b>siftandsimmer.com</b><span>Warm chicken broth instead</span></div>
+            <p>She picks the changes she likes and sees every line that would differ. Her original stays as it is.</p>
+          </div>
+        </div>
+        <div class="cardcloth"><svg viewBox="0 0 120 120" aria-hidden="true" stroke="#182232" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M92 66h22c4 0 4 12 0 12H92z" fill="#A9623A"/><path d="M12 56c0 34 14 50 42 50s42-16 42-50z" fill="#B9744A"/><path d="M17 76h74" fill="none" stroke="#8A4B27"/><ellipse cx="54" cy="56" rx="42" ry="14" fill="#F2DFB4"/><path d="M28 54c2-8 14-9 18-2-4 8-14 8-18 2z" fill="#D9A35B"/><path d="M52 60c2-8 14-9 18-2-4 8-14 8-18 2z" fill="#C9752F"/><circle cx="50" cy="51" r="4" fill="#D9534F"/><path d="M70 52q4-8 12-5-2 8-12 5z" fill="#5DB075"/></svg><div><strong lang="zh-Hans">蒸水蛋</strong><ul><li><span>egg</span><b lang="zh-Hans">3 粒</b></li><li><span lang="zh-Hans">温水</span><b lang="zh-Hans">1 杯半</b></li><li><span>soy sauce</span><b lang="zh-Hans">1 汤匙</b></li></ul></div></div>
+      </div>
+      <div class="reasons">
+        <div><h3>Send it as a card</h3><p>Choose a tablecloth, add a message, and send the recipe as a link or a picture. Anyone can open the link without the app.</p></div>
+        <div><h3>Join kitchens</h3><p>Swap a six-character code with family or friends, then read and save each other's recipes.</p></div>
+        <div><h3>Change anything</h3><p>Rename the dish, fix an amount, reorder the steps or add a note. Edited lines are marked, and her page photo never changes.</p></div>
+      </div>
       <div class="actions"><a class="btn" href="./app/">Try the browser prototype</a><span>Uses sample recipes. Nothing is saved.</span></div>
     </div>
   </section>
@@ -446,11 +478,12 @@ footer :focus-visible { outline-color: #fff; }
   <section class="band" id="architecture">
     <div class="wrap">
       <h2>System architecture</h2>
-      <p class="lead">The phone stays simple. Reading, listening and speaking happen on the server, which calls four ILMU models. Choose a job and follow it through.</p>
+      <p class="lead">The phone stays simple. Reading, listening and speaking happen on the server, which calls five ILMU models. Choose a job and follow it through.</p>
       <div class="flows" role="group" aria-label="Choose a job to follow">
         <button class="pick" type="button" data-f="scan" aria-pressed="true">Scan a page</button>
         <button class="pick" type="button" data-f="answer" aria-pressed="false">Mum answers</button>
         <button class="pick" type="button" data-f="ask" aria-pressed="false">Mum asks</button>
+        <button class="pick" type="button" data-f="scout" aria-pressed="false">Mum looks for ideas</button>
       </div>
       <div class="map" id="map">
         <svg class="wires" aria-hidden="true"><g id="edges"></g><g class="packet" id="packet"><circle r="11"/></g></svg>
@@ -464,6 +497,7 @@ footer :focus-visible { outline-color: #fff; }
           <div class="node" data-n="chat"><h3>ILMU chat</h3><p>Sorts, questions and answers</p></div>
           <div class="node" data-n="asr"><h3>ILMU speech-to-text</h3><p>Hears mixed languages</p></div>
           <div class="node" data-n="tts"><h3>ILMU text-to-speech</h3><p>Says the reply</p></div>
+          <div class="node" data-n="search"><h3>ILMU web search</h3><p>Finds recipe websites</p></div>
         </div>
         <div class="stores">
           <div class="node" data-n="db"><h3>Firestore</h3><p>Recipes, and who confirmed what</p></div>
@@ -493,8 +527,8 @@ footer :focus-visible { outline-color: #fff; }
         <div class="handle" aria-hidden="true"></div>
         <dl class="tiers">
           <div class="tier" style="--i:1;--c:var(--butter)"><dt>App</dt><dd>React Native with Expo and TypeScript, built locally as an Android APK</dd></div>
-          <div class="tier" style="--i:2;--c:#BFE3F7"><dt>API</dt><dd>Python and FastAPI, with LangGraph running the scan steps</dd></div>
-          <div class="tier" style="--i:3;--c:var(--lavender)"><dt>AI</dt><dd>Reads with <code>ilmu-vision-v1.3</code>, thinks with <code>ilmu-v3.1</code>, hears with <code>ilmu-asr-v4.2</code> and speaks with <code>ilmu-tts-v2.1</code></dd></div>
+          <div class="tier" style="--i:2;--c:#BFE3F7"><dt>API</dt><dd>Python and FastAPI, with LangGraph running the scan and web search steps</dd></div>
+          <div class="tier" style="--i:3;--c:var(--lavender)"><dt>AI</dt><dd>Reads with <code>ilmu-vision-v1.3</code>, thinks with <code>ilmu-v3.1</code>, hears with <code>ilmu-asr-v4.2</code>, speaks with <code>ilmu-tts-v2.1</code> and searches with <code>ilmu-glm-5.3-flash</code></dd></div>
           <div class="tier" style="--i:4;--c:var(--mint)"><dt>Data</dt><dd>Firestore for recipes, and a private Cloud Storage bucket for page photos</dd></div>
           <div class="tier" style="--i:5;--c:var(--marigold)"><dt>Hosting</dt><dd>Google Cloud Run in Singapore, and GitHub Pages for this page</dd></div>
         </dl>
@@ -505,7 +539,7 @@ footer :focus-visible { outline-color: #fff; }
         <div><dt>Page photo</dt><dd>Up to 8 MB, resized to 2,000 px</dd></div>
         <div><dt>Voice recording</dt><dd>Up to 10 MB</dd></div>
       </dl>
-      <p class="note">Built with ILMUcode, with Claude Code for setup, review, language support, this page and deployment.</p>
+      <p class="note">Built with ILMUcode, with Claude Code for setup, review, language support, the web search, sharing and settings features, this page and deployment.</p>
     </div>
   </section>
 
@@ -520,7 +554,7 @@ footer :focus-visible { outline-color: #fff; }
         <h3>For Malaysian food</h3>
         <p>Small family variations that never reach a cookbook are kept, in the cook's own words.</p>
         <h3>Where it stands</h3>
-        <p>So far we have tested it with sample pages and computer-made speech. Real handwriting and real kitchens come next, then private family collections, search by cuisine, sharing to WhatsApp and Tamil.</p>
+        <p>So far we have tested it with sample pages and computer-made speech. Real handwriting and real kitchens come next, then moving a book to a new phone, and Tamil.</p>
       </div>
     </div>
   </section>
@@ -534,8 +568,8 @@ footer :focus-visible { outline-color: #fff; }
           <li>Open the downloaded file. If Android asks, allow your browser to install apps.</li>
           <li>Open Mak's Buku and scan your first page.</li>
         </ol>
-        <div class="actions"><a class="btn" href="https://github.com/nathanyap17/maks-buku/releases/latest/download/maks-buku.apk">Download the APK (30 MB)</a><a href="./app/">Not on Android? Try the prototype</a></div>
-        <p class="note"><strong>Before you scan:</strong> in this version, everyone who uses the app can see every recipe. Only scan pages you're happy to share, with no phone numbers or addresses.</p>
+        <div class="actions"><a class="btn" href="https://github.com/nathanyap17/maks-buku/releases/latest/download/maks-buku.apk">Download the APK (33 MB)</a><a href="./app/">Not on Android? Try the prototype</a></div>
+        <p class="note"><strong>Before you scan:</strong> your recipes are visible to you and the friends you add. A recipe becomes public only if you send its link. The book is tied to the phone, so uninstalling the app can lose access to it. Please don't scan phone numbers or addresses.</p>
       </div>
       <div class="qr"><img src="qr.svg" width="272" height="272" alt="QR code that downloads the Mak's Buku Android app">Scan to download for Android</div>
     </div>
@@ -623,11 +657,12 @@ once(susan, 0.4, () => { if (!still() && document.querySelector('[data-k="0"]').
 /* Architecture map: wires are measured from the boxes, so they fit any width. */
 const map = $('map'), edges = $('edges'), packet = $('packet');
 const node = (n) => map.querySelector(`[data-n="${n}"]`);
-const LINKS = ['phone', 'vision', 'chat', 'asr', 'tts', 'db', 'bucket'];
+const LINKS = ['phone', 'vision', 'chat', 'asr', 'tts', 'search', 'db', 'bucket'];
 const FLOWS = {
   scan: [['phone', 1, 'The phone sends the page photo.'], ['vision', 0, 'ILMU Vision copies out the handwriting.'], ['chat', 0, 'ILMU sorts it into a recipe, then writes up to three questions.'], ['bucket', 0, 'The photo is saved without location data.'], ['db', 0, 'The recipe is saved.'], ['phone', 0, 'The recipe and questions appear on the phone.']],
   answer: [['phone', 1, 'The phone sends her recorded answer.'], ['asr', 0, 'ILMU turns her speech into text.'], ['chat', 0, 'ILMU picks out just the amount, in her words.'], ['db', 0, 'Only that one field is updated and marked as hers.'], ['phone', 0, 'The recipe on the phone is now complete.']],
   ask: [['phone', 1, 'The phone sends her question.'], ['db', 0, 'The API gets the saved recipes.'], ['asr', 0, 'ILMU turns her speech into text.'], ['chat', 0, 'ILMU answers from those recipes only, in her language.'], ['tts', 0, 'ILMU says the answer.'], ['phone', 0, 'She hears it at the stove.']],
+  scout: [['phone', 1, 'The phone sends the dish and what she wants to try.'], ['db', 0, 'The API gets her recipe.'], ['search', 0, 'ILMU searches recipe websites. Only the dish, main ingredients and her wish are sent.'], ['chat', 0, 'The API drops any link the search did not return, and ILMU compares the rest with her recipe.'], ['phone', 0, 'She sees hers and theirs side by side.']],
 };
 function wire() {
   const box = (n) => { const e = node(n); let x = 0, y = 0, p = e; while (p && p !== map) { x += p.offsetLeft; y += p.offsetTop; p = p.offsetParent; } return { l: x, t: y, r: x + e.offsetWidth, b: y + e.offsetHeight, cx: x + e.offsetWidth / 2, cy: y + e.offsetHeight / 2 }; };

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { BackHandler, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { deleteRecipe, editRecipe, messageOf } from './api';
+import { deleteRecipe, editRecipe, messageOf, removeDishPhoto, setDishPhoto } from './api';
 import { DishArt } from './DishArt';
 import { DISHES } from './dishes';
+import { DishPicture, pickPhoto } from './photos';
 import { play } from './sound';
-import { s, type TextKey } from './strings';
+import { s, stacked, type TextKey } from './strings';
 import { border, colors, CUISINES, cuisineColor, display, text as t } from './theme';
 import type { Recipe } from './types';
 import { Button, Chip, Confirm, ErrorText, Field, IconButton, Press, Quiet, TopBar } from './ui';
@@ -27,6 +28,9 @@ export function EditRecipe({ recipe, onDone, onDeleted }: { recipe: Recipe; onDo
   const [title, setTitle] = useState(recipe.title);
   const [cuisine, setCuisine] = useState(recipe.tags[0] ?? 'Other');
   const [dish, setDish] = useState(recipe.dish);
+  /** undefined: as it was. A uri: a new photo. null: back to the drawing. */
+  const [photo, setPhoto] = useState<string | null | undefined>(undefined);
+  const hasPhoto = photo === undefined ? !!recipe.photo : photo !== null;
   const [ingredients, setIngredients] = useState(() =>
     recipe.ingredients.map((i) => row({ id: i.id, quantity: i.quantity ?? '', text: i.name, note: i.note ?? '' })),
   );
@@ -35,7 +39,7 @@ export function EditRecipe({ recipe, onDone, onDeleted }: { recipe: Recipe; onDo
   const [error, setError] = useState('');
   const [asking, setAsking] = useState<'leave' | 'delete' | null>(null);
 
-  const now = JSON.stringify([title, cuisine, dish, ingredients, steps]);
+  const now = JSON.stringify([title, cuisine, dish, photo || (hasPhoto ? recipe.photo : ''), ingredients, steps]);
   const first = useRef(now);
   const dirty = now !== first.current;
   const leave = () => (dirty ? setAsking('leave') : onDone());
@@ -55,6 +59,9 @@ export function EditRecipe({ recipe, onDone, onDeleted }: { recipe: Recipe; onDo
     const kept = (rows: Row[]) => rows.filter((r) => !r.removed && r.text.trim());
     const known = (CUISINES as readonly string[]).includes(recipe.tags[0]);
     try {
+      // The picture goes first: if it fails, nothing else has changed.
+      if (photo) await setDishPhoto(recipe.id, photo);
+      else if (photo === null && recipe.photo) await removeDishPhoto(recipe.id);
       await editRecipe(recipe.id, {
         title: title.trim(),
         tags: [cuisine, ...(known ? recipe.tags.slice(1) : recipe.tags.filter((x) => x !== cuisine))],
@@ -68,6 +75,16 @@ export function EditRecipe({ recipe, onDone, onDeleted }: { recipe: Recipe; onDo
       play('error');
       setError(messageOf(e));
       setSaving(false);
+    }
+  }
+
+  async function pick(from: 'camera' | 'library') {
+    setError('');
+    try {
+      const uri = await pickPhoto(from);
+      if (uri) setPhoto(uri);
+    } catch (e) {
+      setError(messageOf(e));
     }
   }
 
@@ -93,9 +110,32 @@ export function EditRecipe({ recipe, onDone, onDeleted }: { recipe: Recipe; onDo
         <Field label={s.dishName} value={title} onChangeText={setTitle} maxLength={120} style={styles.titleField} />
 
         <Text style={styles.label}>{s.picture}</Text>
+        <View style={styles.photoRow}>
+          {photo ? (
+            <Image source={{ uri: photo }} style={styles.photo} accessibilityLabel={s.yourPhoto} />
+          ) : (
+            <DishPicture recipe={{ id: recipe.id, dish, photo: hasPhoto ? recipe.photo : '' }} size={112} />
+          )}
+          <View style={{ flex: 1, gap: 8 }}>
+            <Button small icon="camera" label={stacked('takePhoto')} onPress={() => pick('camera')} />
+            <Button small icon="picture" label={stacked('choosePhoto')} color={colors.lavender} onPress={() => pick('library')} />
+          </View>
+        </View>
+        <Text style={styles.hint}>{s.orDrawing}</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.strip}>
           {Object.keys(DISHES).map((name) => (
-            <Press key={name} flat sound="tick" label={name} selected={dish === name} onPress={() => setDish(name)} style={[styles.dish, dish === name && { backgroundColor: cuisineColor([cuisine]), borderColor: colors.ink }]}>
+            <Press
+              key={name}
+              flat
+              sound="tick"
+              label={name}
+              selected={!hasPhoto && dish === name}
+              onPress={() => {
+                setDish(name);
+                setPhoto(null);
+              }}
+              style={[styles.dish, !hasPhoto && dish === name && { backgroundColor: cuisineColor([cuisine]), borderColor: colors.ink }]}
+            >
               <DishArt dish={name} size={62} />
             </Press>
           ))}
@@ -182,6 +222,8 @@ const styles = StyleSheet.create({
   titleField: { ...display, fontSize: 23, minHeight: 58 },
   bleed: { marginHorizontal: -16, flexGrow: 0 },
   strip: { paddingHorizontal: 16, gap: 8 },
+  photoRow: { flexDirection: 'row', gap: 16, alignItems: 'center' },
+  photo: { ...border, width: 112, height: 112, borderRadius: 56 },
   dish: { width: 78, height: 78, borderRadius: 39, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   section: { ...display, fontSize: 24, lineHeight: 32, marginTop: 14 },
   row: { ...border, borderRadius: 18, backgroundColor: colors.card, padding: 10, gap: 8 },

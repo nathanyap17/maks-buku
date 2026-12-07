@@ -34,7 +34,11 @@ const json = (method: string, body?: object): RequestInit => ({
 });
 
 async function send<T>(path: string, init: RequestInit = {}, withKey = true): Promise<T> {
-  const headers = { ...(init.headers as Record<string, string>), ...(withKey && { 'X-Kitchen-Key': await kitchenKey() }) };
+  const headers = {
+    ...(init.headers as Record<string, string>),
+    ...(withKey && { 'X-Kitchen-Key': await kitchenKey() }),
+    ...(getSettings().lang === 'ms' && { 'X-Lang': 'ms' }), // error messages in Malay
+  };
   let res: Response;
   try {
     res = await fetch(`${BASE}${path}`, { ...init, headers });
@@ -90,13 +94,55 @@ export async function getRecipe(id: string): Promise<Recipe> {
   return demo.DEMO ? demo.getRecipe(id) : send(`/api/recipes/${id}`);
 }
 
-/** Page photos are private, so the request carries the kitchen key. */
-export async function recipeImage(id: string): Promise<{ uri: string; headers?: Record<string, string> }> {
-  if (demo.DEMO) return { uri: demo.samplePage };
+/** The photo of the handwritten page. */
+export async function recipeImage(id: string): Promise<{ uri: string }> {
+  return demo.DEMO ? { uri: demo.samplePage } : privateImage(`/api/recipes/${id}/image`);
+}
+
+/** Private pictures need the kitchen key. <Image> on Android doesn't send headers, so fetch the picture first. */
+async function privateImage(path: string): Promise<{ uri: string }> {
   const headers = { 'X-Kitchen-Key': await kitchenKey() };
-  const uri = `${BASE}/api/recipes/${id}/image`;
-  if (Platform.OS !== 'web') return { uri, headers };
-  return { uri: URL.createObjectURL(await (await fetch(uri, { headers })).blob()) };
+  const uri = `${BASE}${path}`;
+  if (Platform.OS !== 'web') {
+    const { File: FsFile, Paths } = await import('expo-file-system');
+    const copy = new FsFile(Paths.cache, `${path.replace(/\W+/g, '-')}.jpg`);
+    return { uri: (await FsFile.downloadFileAsync(uri, copy, { headers, idempotent: true })).uri };
+  }
+  const res = await fetch(uri, { headers });
+  if (!res.ok) throw new ApiError(s.errorGeneric);
+  return { uri: URL.createObjectURL(await res.blob()) };
+}
+
+/** Whose photo: a recipe's dish, a kitchen's profile, or a dish opened from a shared link. */
+export type PhotoOf = { recipe: string } | { kitchen: string } | { shared: string };
+const loaded = new Map<string, ReturnType<typeof privateImage>>();
+
+/** `version` changes with every new photo, so an old one is never shown from a cache. */
+export async function photoSource(of: PhotoOf, version: string): Promise<{ uri: string }> {
+  if (demo.DEMO) return { uri: version }; // the prototype keeps the picture itself
+  if ('shared' in of) return { uri: `${BASE}/r/${encodeURIComponent(of.shared)}/photo?v=${version}` };
+  const path = `${'recipe' in of ? `/api/recipes/${of.recipe}` : `/api/kitchens/${of.kitchen}`}/photo?v=${version}`;
+  let source = loaded.get(path);
+  if (!source) {
+    source = privateImage(path);
+    loaded.set(path, source);
+    source.catch(() => loaded.delete(path));
+  }
+  return source;
+}
+
+async function photoForm(uri: string): Promise<RequestInit> {
+  const form = new FormData();
+  form.append('image', await filePart(uri, 'photo.jpg', 'image/jpeg'));
+  return { method: 'PUT', body: form };
+}
+
+export async function setDishPhoto(id: string, uri: string): Promise<Recipe> {
+  return demo.DEMO ? demo.setDishPhoto(id, uri) : send(`/api/recipes/${id}/photo`, await photoForm(uri));
+}
+
+export async function removeDishPhoto(id: string): Promise<Recipe> {
+  return demo.DEMO ? demo.setDishPhoto(id, '') : send(`/api/recipes/${id}/photo`, json('DELETE'));
 }
 
 export async function scanRecipe(imageUri: string): Promise<Recipe> {
@@ -161,7 +207,16 @@ export async function getKitchen(): Promise<Kitchen> {
 }
 
 export async function renameKitchen(name: string): Promise<Kitchen> {
-  return demo.DEMO ? demo.renameKitchen(name) : send('/api/kitchens/me', json('PUT', { name }));
+  return demo.DEMO ? demo.editKitchen({ name }) : send('/api/kitchens/me', json('PUT', { name }));
+}
+
+export async function setProfilePhoto(uri: string): Promise<Kitchen> {
+  return demo.DEMO ? demo.editKitchen({ photo: uri }) : send('/api/kitchens/me/photo', await photoForm(uri));
+}
+
+/** Use a drawing as profile picture. "" is the mum from the logo. */
+export async function setAvatar(name: string, avatar: string): Promise<Kitchen> {
+  return demo.DEMO ? demo.editKitchen({ avatar, photo: '' }) : send('/api/kitchens/me', json('PUT', { name, avatar }));
 }
 
 export async function addFriend(code: string): Promise<Kitchen> {

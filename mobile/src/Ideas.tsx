@@ -8,6 +8,7 @@ import { DishArt } from './DishArt';
 import { Icon } from './icons';
 import { Appear, Bob, VoiceBars } from './motion';
 import { usePushToTalk } from './recording';
+import { DishPicture } from './photos';
 import { play } from './sound';
 import { counts, s, type TextKey } from './strings';
 import { border, colors, cuisineColor, display, keycap, TAB_SPACE, text as t } from './theme';
@@ -125,7 +126,7 @@ export function Ideas({ start, onOpen, onBack }: { start?: Recipe; onOpen: (id: 
         <TopBar title={s.adaptTitle} backLabel={s.back} onBack={() => setDraft(null)} />
         <Text style={styles.body}>{s.adaptHint}</Text>
         <Appear style={[styles.after, { backgroundColor: cuisineColor(draft.tags) }]}>
-          <DishArt dish={draft.dish} size={92} steam />
+          <DishPicture recipe={draft} size={92} steam />
           <Text style={[styles.versionTitle, { flex: 1 }]}>{draft.title}</Text>
         </Appear>
         <DiffList title={s.ingredients} before={ingredientLines(chosen)} after={ingredientLines(draft)} />
@@ -210,7 +211,7 @@ export function Ideas({ start, onOpen, onBack }: { start?: Recipe; onOpen: (id: 
     return (
       <View style={styles.waiting} accessibilityLiveRegion="polite">
         <Bob>
-          <DishArt dish={current?.dish ?? 'claypot'} size={180} steam />
+          {current ? <DishPicture recipe={current} size={180} steam /> : <DishArt dish="claypot" size={180} steam />}
         </Bob>
         <Text style={styles.waitingText}>{s[WAIT[stage]]}</Text>
         <VoiceBars />
@@ -240,7 +241,7 @@ export function Ideas({ start, onOpen, onBack }: { start?: Recipe; onOpen: (id: 
               }}
               style={[styles.dish, on && { backgroundColor: cuisineColor(r.tags), ...keycap }]}
             >
-              <DishArt dish={r.dish} size={72} />
+              <DishPicture recipe={r} size={72} />
               <Text style={styles.dishName} numberOfLines={2}>{r.title}</Text>
             </Press>
           );

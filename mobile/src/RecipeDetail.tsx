@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Image, Linking, ScrollView, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
 
-import { clarify, copyRecipe, getRecipe, messageOf, recipeImage, type Said } from './api';
+import { clarify, copyRecipe, getRecipe, messageOf, recipeImage, removeDishPhoto, setDishPhoto, type Said } from './api';
 import { Badge, ProvenanceBadge } from './badges';
 import { DEMO } from './demo';
 import { DishArt } from './DishArt';
 import { Icon, type IconName } from './icons';
 import { Appear, Bob, Pop, VoiceBars } from './motion';
+import { Photo, PhotoSheet } from './photos';
 import { usePushToTalk } from './recording';
 import { play } from './sound';
 import { pair, s, type TextKey } from './strings';
@@ -30,6 +31,7 @@ export function RecipeDetail({
   const [tab, setTab] = useState<View3>('ingredients');
   const [page, setPage] = useState<ImageSourcePropType | null>(null);
   const [notice, setNotice] = useState('');
+  const [choosing, setChoosing] = useState(false);
 
   const load = useCallback(() => {
     setError('');
@@ -66,17 +68,27 @@ export function RecipeDetail({
 
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-      <View style={[styles.hero, { backgroundColor: cuisineColor(recipe.tags) }]}>
+      <View style={[styles.hero, !!recipe.photo && styles.heroTall, { backgroundColor: cuisineColor(recipe.tags) }]}>
+        {recipe.photo ? <Photo of={{ recipe: id }} version={recipe.photo} style={styles.heroPhoto} label={recipe.title} instead={null} /> : null}
         <View style={styles.heroTop}>
           <IconButton icon="back" label={s.back} onPress={onBack} sound="back" />
-          <Appear style={styles.heroDish}>
-            <Bob>
-              <DishArt dish={recipe.dish} size={168} steam />
-            </Bob>
-          </Appear>
-          <View style={{ width: 48 }} />
+          {!recipe.photo && (
+            <Appear style={styles.heroDish}>
+              <Bob>
+                <DishArt dish={recipe.dish} size={168} steam />
+              </Bob>
+            </Appear>
+          )}
+          {recipe.mine ? <IconButton icon="camera" label={s.changePhoto} onPress={() => setChoosing(true)} sound="open" /> : <View style={{ width: 48 }} />}
         </View>
       </View>
+      <PhotoSheet
+        open={choosing}
+        title={s.photoTitle}
+        onClose={() => setChoosing(false)}
+        onPicked={async (uri) => setRecipe(await setDishPhoto(id, uri))}
+        onRemove={recipe.photo ? async () => setRecipe(await removeDishPhoto(id)) : undefined}
+      />
 
       <View style={styles.sheet}>
         <Text style={styles.title}>{recipe.title}</Text>
@@ -243,6 +255,8 @@ const styles = StyleSheet.create({
   wait: { padding: 16, gap: 16, alignItems: 'flex-start' },
   body: { fontSize: t.body, color: colors.ink, lineHeight: 27 },
   hero: { height: 214, borderBottomWidth: 2, borderColor: colors.ink, padding: 16 },
+  heroTall: { height: 300 },
+  heroPhoto: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
   heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   heroDish: { marginTop: 18 },
   sheet: { ...border, borderTopLeftRadius: 28, borderTopRightRadius: 28, borderBottomWidth: 0, marginHorizontal: -2, marginTop: -28, backgroundColor: colors.card, padding: 18, gap: 16, minHeight: 500 },

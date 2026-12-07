@@ -2,8 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 
 export interface Settings {
-  /** Which labels to show. */
-  lang: 'both' | 'en' | 'zh';
+  /** Language of the labels. `both` is English with Chinese. */
+  lang: 'both' | 'en' | 'zh' | 'ms';
   sounds: boolean;
   volume: 'soft' | 'medium' | 'loud';
   vibrate: boolean;

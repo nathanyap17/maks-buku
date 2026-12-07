@@ -6,8 +6,9 @@ import { captureRef } from 'react-native-view-shot';
 
 import { getKitchen, messageOf, shareRecipe, stopSharing } from './api';
 import { DEMO } from './demo';
-import { DishArt, Mum } from './DishArt';
+import { Mum } from './DishArt';
 import { Appear } from './motion';
+import { DishPicture } from './photos';
 import { play } from './sound';
 import { s, shareMessage } from './strings';
 import { border, colors, display, text as t } from './theme';
@@ -159,7 +160,7 @@ function Card({ ref, recipe, look, kitchen, message }: { ref: Ref<View>; recipe:
       </View>
       <View style={styles.paper}>
         <View style={[styles.plate, { backgroundColor: plate }]}>
-          <DishArt dish={recipe.dish} size={118} />
+          <DishPicture recipe={recipe} size={recipe.photo ? 146 : 118} />
         </View>
         <Text style={styles.cardTitle}>{recipe.title}</Text>
         {kitchen !== '' && <Text style={styles.small}>{s.from}: {kitchen}</Text>}

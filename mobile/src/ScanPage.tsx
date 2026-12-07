@@ -1,4 +1,3 @@
-import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -6,6 +5,7 @@ import { messageOf, scanRecipe } from './api';
 import { DEMO, samplePage } from './demo';
 import { DishArt } from './DishArt';
 import { Appear, Bob, ScanLine } from './motion';
+import { pickPhoto } from './photos';
 import { play } from './sound';
 import { counts, s } from './strings';
 import { border, colors, cuisineColor, display, keycap, TAB_SPACE, text as t } from './theme';
@@ -25,11 +25,8 @@ export function ScanPage({ onOpenRecipe }: { onOpenRecipe: (id: string) => void 
   async function pick(useCamera: boolean) {
     setError('');
     try {
-      if (useCamera) await ImagePicker.requestCameraPermissionsAsync();
-      const result = useCamera
-        ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.85 })
-        : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85 });
-      if (!result.canceled && result.assets?.length) await upload(result.assets[0].uri);
+      const uri = await pickPhoto(useCamera ? 'camera' : 'library');
+      if (uri) await upload(uri);
     } catch (e) {
       setError(messageOf(e));
     }

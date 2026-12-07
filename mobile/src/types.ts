@@ -36,6 +36,8 @@ export interface Recipe {
   created_at: string;
   kitchen_id: string;
   dish: string;
+  /** "" = show the drawing. Changes with every new photo of the dish. */
+  photo: string;
   from_name: string;
   sources: string[];
   share_id: string;
@@ -88,11 +90,19 @@ export interface ScoutReport {
   versions: OnlineVersion[];
 }
 
-export interface Kitchen {
+/** What friends see of a kitchen. */
+export interface Profile {
   id: string;
   name: string;
+  /** A drawing's name, or "" for the mum from the logo. */
+  avatar: string;
+  /** "" = show the drawing. */
+  photo: string;
+}
+
+export interface Kitchen extends Profile {
   code: string;
-  friends: { id: string; name: string }[];
+  friends: Profile[];
 }
 
 export interface SharedRecipe {
@@ -101,6 +111,7 @@ export interface SharedRecipe {
   ingredients: Ingredient[];
   steps: Step[];
   dish: string;
+  photo: string;
   kitchen_name: string;
   message: string;
 }

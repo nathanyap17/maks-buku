@@ -1,12 +1,16 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
-import { getKitchen, messageOf, renameKitchen } from './api';
+import { messageOf, renameKitchen, setAvatar, setProfilePhoto } from './api';
+import { DISHES } from './dishes';
+import { Avatar, pickPhoto } from './photos';
 import { setSettings, useSettings, type Settings as Values } from './settings';
 import { play } from './sound';
-import { s } from './strings';
+import { s, stacked } from './strings';
 import { border, colors, display, text as t } from './theme';
-import { Button, ErrorText, Field, Segmented, TopBar } from './ui';
+import type { Kitchen } from './types';
+import { Button, ErrorText, Field, Press, Segmented, TopBar } from './ui';
+import { useKitchen } from './useKitchen';
 
 export function SettingsScreen({ onBack }: { onBack: () => void }) {
   const now = useSettings();
@@ -14,16 +18,17 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
     <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
       <TopBar title={s.settings} backLabel={s.back} onBack={onBack} />
 
-      <KitchenName />
+      <Profile />
 
       <Group title={s.language}>
         <Segmented<Values['lang']>
           value={now.lang}
           onChange={(lang) => setSettings({ lang })}
           options={[
-            { value: 'both', label: s.langBoth },
+            { value: 'both', label: 'English\n中文' },
             { value: 'en', label: 'English' },
             { value: 'zh', label: '中文' },
+            { value: 'ms', label: 'Melayu' },
           ]}
         />
       </Group>
@@ -62,36 +67,75 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
   );
 }
 
-function KitchenName() {
-  const [saved, setSaved] = useState('');
-  const [name, setName] = useState('');
+/** Picture and name, as friends see them. */
+function Profile() {
   const [error, setError] = useState('');
-  useEffect(() => {
-    getKitchen()
-      .then((k) => {
-        setSaved(k.name);
-        setName(k.name);
-      })
-      .catch((e) => setError(messageOf(e)));
-  }, []);
+  const { kitchen, setKitchen } = useKitchen((e) => setError(messageOf(e)));
+  const [typed, setTyped] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const name = typed ?? kitchen?.name ?? '';
 
-  async function save() {
+  async function run(job: () => Promise<Kitchen | null>) {
+    setBusy(true);
+    setError('');
     try {
-      const k = await renameKitchen(name.trim());
-      setSaved(k.name);
-      setName(k.name);
-      setError('');
-      play('success');
+      const next = await job();
+      if (next) {
+        setKitchen(next);
+        play('success');
+      }
     } catch (e) {
+      play('error');
       setError(messageOf(e));
+    } finally {
+      setBusy(false);
     }
   }
+  const pick = (from: 'camera' | 'library') =>
+    run(async () => {
+      const uri = await pickPhoto(from);
+      return uri ? setProfilePhoto(uri) : null;
+    });
+  const saveName = () =>
+    run(async () => {
+      const next = await renameKitchen(name.trim());
+      setTyped(null);
+      return next;
+    });
 
   return (
-    <Group title={s.kitchenName}>
+    <Group title={s.profilePicture}>
+      <View style={[styles.row, { gap: 16 }]}>
+        <Avatar kitchen={kitchen} size={112} />
+        <View style={{ flex: 1, gap: 8 }}>
+          <Button small icon="camera" label={stacked('takePhoto')} disabled={busy || !kitchen} onPress={() => pick('camera')} />
+          <Button small icon="picture" label={stacked('choosePhoto')} color={colors.lavender} disabled={busy || !kitchen} onPress={() => pick('library')} />
+        </View>
+      </View>
+      <Text style={styles.hint}>{s.orDrawing}</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.strip}>
+        {['', ...Object.keys(DISHES)].map((avatar) => {
+          const on = !!kitchen && !kitchen.photo && (kitchen.avatar ?? '') === avatar;
+          return (
+            <Press
+              key={avatar}
+              flat
+              sound={null}
+              label={avatar || s.mumDrawing}
+              selected={on}
+              disabled={busy || !kitchen}
+              onPress={() => run(() => setAvatar(kitchen!.name, avatar))}
+              style={[styles.choice, on && { borderColor: colors.pen }]}
+            >
+              <Avatar kitchen={{ id: '', avatar }} size={64} />
+            </Press>
+          );
+        })}
+      </ScrollView>
+      <Text style={styles.title}>{s.kitchenName}</Text>
       <View style={styles.row}>
-        <Field label={s.kitchenName} value={name} onChangeText={setName} maxLength={40} style={{ flex: 1 }} />
-        {name.trim() !== '' && name.trim() !== saved && <Button small label={s.saveName} onPress={save} />}
+        <Field label={s.kitchenName} value={name} onChangeText={setTyped} maxLength={40} style={{ flex: 1 }} />
+        {kitchen && name.trim() !== '' && name.trim() !== kitchen.name && <Button small label={s.saveName} disabled={busy} onPress={saveName} />}
       </View>
       <Text style={styles.hint}>{s.kitchenNameHint}</Text>
       <ErrorText>{error}</ErrorText>
@@ -136,5 +180,8 @@ const styles = StyleSheet.create({
   body: { fontSize: t.body, color: colors.ink, lineHeight: 27 },
   hint: { fontSize: t.small, color: colors.muted },
   row: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  bleed: { marginHorizontal: -16, flexGrow: 0 },
+  strip: { paddingHorizontal: 16, gap: 4 },
+  choice: { borderWidth: 4, borderColor: 'transparent', borderRadius: 40, padding: 2 },
   toggle: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingRight: 8 },
 });

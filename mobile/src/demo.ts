@@ -5,6 +5,7 @@
 import { ApiError } from './errors';
 import { SAMPLE_PAGE, SPEECH } from './demoMedia';
 import saved from './demoScout.json';
+import { s } from './strings';
 import type { AskResponse, CardStyle, Kitchen, Provenance, Recipe, RecipeEdit, ScoutReport } from './types';
 
 export const DEMO = process.env.EXPO_PUBLIC_DEMO === '1';
@@ -33,6 +34,7 @@ function sample(id: string, title: string, dish: string, tags: string[], ingredi
     created_at: '2026-12-07T00:00:00Z',
     kitchen_id: 'me',
     dish,
+    photo: '',
     from_name: '',
     sources: [],
     share_id: '',
@@ -104,7 +106,8 @@ let recipes: Recipe[] = [
     mine: false,
   },
 ];
-let kitchen: Kitchen = { id: 'me', name: 'Mum’s kitchen', code: 'SAMPLE', friends: [{ id: 'friend', name: 'Sample friend’s kitchen' }] };
+const friend = { id: 'friend', name: 'Sample friend’s kitchen', avatar: 'kuih', photo: '' };
+let kitchen: Kitchen = { id: 'me', name: 'Mum’s kitchen', avatar: '', photo: '', code: 'SAMPLE', friends: [friend] };
 
 const find = (id: string) => {
   const recipe = recipes.find((r) => r.id === id);
@@ -144,29 +147,32 @@ export async function clarify(
   recipe.ingredients.forEach((i) => {
     if (i.id === question.target) Object.assign(i, { quantity: value, note, provenance: 'voice_confirmed' });
   });
-  recipe.steps.forEach((s) => {
-    if (s.id === question.target) Object.assign(s, { text: `${s.text} (${value})`, note, provenance: 'voice_confirmed' });
+  recipe.steps.forEach((x) => {
+    if (x.id === question.target) Object.assign(x, { text: `${x.text} (${value})`, note, provenance: 'voice_confirmed' });
   });
   question.status = 'answered';
   if (recipe.questions.every((q) => q.status === 'answered')) recipe.status = 'verified';
   return clone(recipe);
 }
 
-/** Canned answers. Chinese questions get the Chinese reply, others the English one. */
+/** Canned answers, in the main language of the question. */
 const TOPICS: [key: string, words: RegExp][] = [
-  ['egg', /egg|蛋/i],
-  ['kari', /kari|curry chicken|chicken curry|santan|椰浆|咖喱/i],
-  ['chicken', /chicken|鸡/i],
-  ['dhal', /dhal|turmeric|黄姜/i],
+  ['egg', /egg|telur|蛋/i],
+  ['kari', /kari|gulai|curry chicken|chicken curry|santan|椰浆|咖喱/i],
+  ['chicken', /chicken|ayam|鸡/i],
+  ['dhal', /dhal|turmeric|kunyit|黄姜/i],
 ];
+const MALAY = /\b(apa|berapa|bila|boleh|cawan|kukus|lama|letak|macam|masak|nak|perlu|sudu|telur|untuk)\b/i;
+const QUESTIONS = ['蒸水蛋要 steam 多久？', 'Nak letak santan berapa cawan untuk kari ayam ni?', 'How much turmeric for the dhal?'];
+let asked = 0;
 
 export async function ask(typed?: string): Promise<AskResponse> {
   await wait(1400);
-  const transcript = typed ?? '蒸水蛋要 steam 多久？';
+  const transcript = typed ?? QUESTIONS[asked++ % QUESTIONS.length];
   let topic = TOPICS.find(([, words]) => words.test(transcript))?.[0] ?? 'other';
   // The chicken recipe only has an answer once it is scanned and its questions are answered.
   if (topic === 'chicken' && recipes.find((r) => r.id === scanned.id)?.status !== 'verified') topic = 'other';
-  const clip = SPEECH[`${topic}_${/[一-鿿]/.test(transcript) ? 'zh' : 'en'}`];
+  const clip = SPEECH[`${topic}_${/[一-鿿]/.test(transcript) ? 'zh' : MALAY.test(transcript) ? 'ms' : 'en'}`];
   return { transcript, answer: clip.text, recipe_id: null, audio_base64: clip.mp3, audio_mime: 'audio/mpeg' };
 }
 
@@ -201,6 +207,11 @@ export async function editRecipe(id: string, edit: RecipeEdit): Promise<Recipe> 
   return replace(applyEdit(find(id), edit, 'edited'));
 }
 
+/** The picture stays in this browser tab. */
+export async function setDishPhoto(id: string, photo: string): Promise<Recipe> {
+  return replace({ ...find(id), photo });
+}
+
 export async function deleteRecipe(id: string): Promise<void> {
   recipes = recipes.filter((r) => r.id !== id);
 }
@@ -224,7 +235,7 @@ const searchFor = (id = '') => searches[Object.keys(searches).find((k) => id.end
 export async function scout(id?: string): Promise<ScoutReport> {
   await wait(2800);
   const found = searchFor(id);
-  if (!found) throw new ApiError('No saved search for this sample. Try steamed egg, kari ayam or dhal.');
+  if (!found) throw new ApiError(s.demoNoSearch);
   return { dish: find(id!).title, wish: '', ...found };
 }
 
@@ -271,12 +282,12 @@ export async function getKitchen(): Promise<Kitchen> {
   return kitchen;
 }
 
-export async function renameKitchen(name: string): Promise<Kitchen> {
-  return (kitchen = { ...kitchen, name });
+export async function editKitchen(change: Partial<Kitchen>): Promise<Kitchen> {
+  return (kitchen = { ...kitchen, ...change });
 }
 
 export async function addFriend(): Promise<Kitchen> {
-  return (kitchen = { ...kitchen, friends: [{ id: 'friend', name: 'Sample friend’s kitchen' }] });
+  return (kitchen = { ...kitchen, friends: [friend] });
 }
 
 export async function removeFriend(id: string): Promise<Kitchen> {

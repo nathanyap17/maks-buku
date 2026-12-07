@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { useEffect, useState } from 'react';
 import {
   Animated, Keyboard, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View,
@@ -129,7 +129,7 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
   );
 }
 
-export function Field({ label, style, placeholder, ...props }: TextInputProps & { label?: string }) {
+export function Field({ label, style, placeholder, ...props }: TextInputProps & { label?: string; ref?: Ref<TextInput> }) {
   const [focus, setFocus] = useState(false);
   return (
     <TextInput

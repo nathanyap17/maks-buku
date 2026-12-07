@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { copyRecipe, getShared, messageOf } from './api';
 import { DishArt } from './DishArt';
 import { Appear, Bob } from './motion';
+import { Photo } from './photos';
 import { play } from './sound';
 import { s } from './strings';
 import { border, colors, cuisineColor, display, text as t } from './theme';
@@ -40,7 +41,11 @@ export function SharedIn({ shareId, onBack, onSaved }: { shareId: string; onBack
           <Appear style={styles.card}>
             <View style={[styles.top, { backgroundColor: cuisineColor(recipe.tags) }]}>
               <Bob>
-                <DishArt dish={recipe.dish} size={150} steam />
+                {recipe.photo ? (
+                  <Photo of={{ shared: shareId }} version={recipe.photo} style={styles.photo} instead={<DishArt dish={recipe.dish} size={150} />} />
+                ) : (
+                  <DishArt dish={recipe.dish} size={150} steam />
+                )}
               </Bob>
             </View>
             <View style={styles.text}>
@@ -68,6 +73,7 @@ const styles = StyleSheet.create({
   wrap: { padding: 16, gap: 16, paddingBottom: 48 },
   card: { ...border, borderRadius: 24, backgroundColor: colors.card, overflow: 'hidden' },
   top: { alignItems: 'center', padding: 16, paddingTop: 40, borderBottomWidth: 2, borderColor: colors.ink },
+  photo: { ...border, width: 170, height: 170, borderRadius: 85 },
   text: { padding: 18, gap: 8 },
   title: { ...display, fontSize: t.title, lineHeight: 36 },
   heading: { ...display, fontSize: t.large, lineHeight: 30, marginTop: 8 },

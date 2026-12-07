@@ -1,30 +1,27 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Platform, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 
-import { addFriend, getKitchen, inviteUrl, messageOf, removeFriend } from './api';
+import { addFriend, inviteUrl, messageOf, removeFriend } from './api';
 import { RecipeGrid } from './Book';
 import { DEMO } from './demo';
-import { DishArt } from './DishArt';
 import { Appear, Bob } from './motion';
+import { Avatar } from './photos';
 import { play } from './sound';
 import { inviteMessage, s } from './strings';
 import { border, colors, display, keycap, TAB_SPACE, text as t } from './theme';
 import type { Kitchen } from './types';
 import { Button, Confirm, ErrorText, Field, Quiet } from './ui';
+import { useKitchen } from './useKitchen';
 import { useRecipes } from './useRecipes';
 
 /** Invite people by code, and browse the books of those who joined. */
 export function Friends({ invited, onOpen, onSettings }: { invited: string; onOpen: (id: string) => void; onSettings: () => void }) {
   const { recipes, refresh } = useRecipes();
-  const [kitchen, setKitchen] = useState<Kitchen | null>(null);
   const [code, setCode] = useState(invited);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+  const { kitchen, setKitchen } = useKitchen((e) => setError(messageOf(e)));
   const [removing, setRemoving] = useState<string | null>(null);
-
-  useEffect(() => {
-    getKitchen().then(setKitchen).catch((e) => setError(messageOf(e)));
-  }, []);
 
   async function invite() {
     if (!kitchen) return;
@@ -63,7 +60,7 @@ export function Friends({ invited, onOpen, onSettings }: { invited: string; onOp
             <Text style={styles.name}>{kitchen?.name ?? '…'}</Text>
           </View>
           <Bob>
-            <DishArt dish="tehtarik" size={84} />
+            <Avatar kitchen={kitchen} size={84} />
           </Bob>
         </View>
         <Text style={styles.onMint}>{s.inviteCode}</Text>
@@ -112,6 +109,7 @@ export function Friends({ invited, onOpen, onSettings }: { invited: string; onOp
         return (
           <View key={f.id}>
             <View style={styles.row}>
+              <Avatar kitchen={f} size={52} />
               <Text style={[styles.heading, { flex: 1 }]}>{f.name}</Text>
               <Quiet label={s.removeFriend} onPress={() => setRemoving(f.id)} />
             </View>

@@ -2,13 +2,15 @@ import { useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Badge } from './badges';
-import { DishArt, Mum } from './DishArt';
+import { DishArt } from './DishArt';
 import { Icon } from './icons';
 import { Appear, Bob } from './motion';
-import { counts, pair, s, type TextKey } from './strings';
+import { Avatar, DishPicture } from './photos';
+import { counts, pair, s, stacked, type TextKey } from './strings';
 import { border, colors, CUISINES, cuisineColor, display, keycap, TAB_SPACE, text as t } from './theme';
 import type { Recipe } from './types';
 import { Button, Chip, Field, IconButton, Press } from './ui';
+import { useKitchen } from './useKitchen';
 import { useRecipes } from './useRecipes';
 
 const openQuestions = (r: Recipe) => r.questions.filter((q) => q.status === 'open').length;
@@ -16,6 +18,7 @@ const openQuestions = (r: Recipe) => r.questions.filter((q) => q.status === 'ope
 /** Home: today's suggestion on a notebook page, then the whole book with search and cuisines. */
 export function Book({ onOpen, onSettings, onScan }: { onOpen: (id: string) => void; onSettings: () => void; onScan: () => void }) {
   const { recipes, offline, refresh } = useRecipes();
+  const { kitchen } = useKitchen();
   const [query, setQuery] = useState('');
   const [cuisine, setCuisine] = useState<string | null>(null);
   const [pick, setPick] = useState(() => new Date().getDate());
@@ -55,7 +58,9 @@ export function Book({ onOpen, onSettings, onScan }: { onOpen: (id: string) => v
       }
     >
       <View style={styles.header}>
-        <Mum size={64} />
+        <Press flat sound="open" label={s.profilePicture} onPress={onSettings}>
+          <Avatar kitchen={kitchen} size={64} />
+        </Press>
         <View style={{ flex: 1 }}>
           <Text style={styles.hi}>{hi}</Text>
           {hiZh ? <Text style={styles.hiZh}>{hiZh}</Text> : null}
@@ -71,7 +76,7 @@ export function Book({ onOpen, onSettings, onScan }: { onOpen: (id: string) => v
               <View key={n} style={[styles.rule, { top: 44 + n * 36 }]} />
             ))}
             <View style={styles.pageText}>
-              <Text style={styles.cookThis}>{pair('cookThis').filter(Boolean).join('\n')}</Text>
+              <Text style={styles.cookThis}>{stacked('cookThis')}</Text>
               <Text style={styles.heroTitle} numberOfLines={3}>{today.title}</Text>
               <Text style={styles.meta}>{counts.page(today.ingredients.length, today.steps.length)}</Text>
             </View>
@@ -79,7 +84,7 @@ export function Book({ onOpen, onSettings, onScan }: { onOpen: (id: string) => v
           <View style={styles.heroDish} pointerEvents="none">
             <Appear key={today.id}>
               <Bob>
-                <DishArt dish={today.dish} size={132} steam />
+                <DishPicture recipe={today} size={132} steam />
               </Bob>
             </Appear>
           </View>
@@ -136,7 +141,7 @@ export function RecipeGrid({ recipes, onOpen }: { recipes: Recipe[]; onOpen: (id
           <Press sound="open" onPress={() => onOpen(r.id)} style={styles.tile}>
             <View style={[styles.tileTop, { backgroundColor: cuisineColor(r.tags) }]}>
               <View style={styles.tileDish}>
-                <DishArt dish={r.dish} size={104} />
+                <DishPicture recipe={r} size={104} />
               </View>
             </View>
             <View style={styles.tileText}>

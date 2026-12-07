@@ -2,7 +2,7 @@
   "expo": {
     "name": "Mak's Buku",
     "slug": "maks-buku",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -18,7 +18,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.nathanyap.maksbuku",
-      "versionCode": 2
+      "versionCode": 3
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -37,10 +37,30 @@
           "photosPermission": "Mak's Buku needs your photos to pick a recipe page."
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      "expo-sharing",
+      [
+        "expo-font",
+        {
+          "android": {
+            "fonts": [
+              {
+                "fontFamily": "Baloo",
+                "fontDefinitions": [
+                  {
+                    "path": "./node_modules/@expo-google-fonts/baloo-2/700Bold/Baloo2_700Bold.ttf",
+                    "weight": 700
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
     ],
     "experiments": {
       "baseUrl": "/maks-buku/app"
-    }
+    },
+    "scheme": "maksbuku"
   }
 }

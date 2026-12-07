@@ -1,33 +1,31 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { s } from './strings';
-import { border, colors, text as t } from './theme';
-import type { Provenance, Recipe } from './types';
+import { colors } from './theme';
+import type { Provenance } from './types';
 
+const LOOK: Record<Provenance, { color: string; key: 'handwritten' | 'voiceConfirmed' | 'edited' | 'online' }> = {
+  handwritten: { color: colors.canvas, key: 'handwritten' },
+  voice_confirmed: { color: colors.mint, key: 'voiceConfirmed' },
+  edited: { color: colors.butter, key: 'edited' },
+  online: { color: colors.lavender, key: 'online' },
+};
+
+/** Where a line came from: her page, her voice, an edit, or a website. */
 export function ProvenanceBadge({ provenance }: { provenance: Provenance }) {
-  const voice = provenance === 'voice_confirmed';
-  return (
-    <View style={[styles.badge, { backgroundColor: voice ? colors.mint : colors.canvas }]}>
-      <Text style={styles.badgeText}>{voice ? s.voiceConfirmed : s.handwritten}</Text>
-    </View>
-  );
+  const { color, key } = LOOK[provenance] ?? LOOK.handwritten;
+  return <Badge label={s[key]} color={color} />;
 }
 
-export function StatusBadge({ status }: { status: Recipe['status'] }) {
+export function Badge({ label, color }: { label: string; color: string }) {
   return (
-    <View style={[styles.badge, { backgroundColor: status === 'verified' ? colors.mint : colors.butter }]}>
-      <Text style={styles.badgeText}>{status === 'verified' ? s.verified : s.needsCheck}</Text>
+    <View style={[styles.badge, { backgroundColor: color }]}>
+      <Text style={styles.label}>{label}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  badge: {
-    ...border,
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    alignSelf: 'flex-start',
-  },
-  badgeText: { fontSize: 14, fontWeight: '700', color: colors.ink },
+  badge: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, alignSelf: 'flex-start' },
+  label: { fontSize: 15, fontWeight: '700', color: colors.ink },
 });

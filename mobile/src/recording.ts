@@ -1,55 +1,81 @@
-import { createAudioPlayer, RecordingPresets, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
+import { createAudioPlayer, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder, type AudioPlayer } from 'expo-audio';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
-import { useCallback, useRef } from 'react';
+
+import { ApiError } from './errors';
+import { muteSounds, play } from './sound';
+import { s } from './strings';
 
 /**
- * Two-tap push-to-talk hook.
- * begin() starts recording; end() stops and resolves with the file URI
- * (web: .webm, Android: .m4a — both accepted by the backend).
- * Requests mic permission and sets recording audio mode first (CC fix C).
+ * Two-tap push-to-talk: toggle() starts recording, and the next toggle() stops it
+ * and returns the file URI (web: .webm, Android: .m4a — both accepted by the backend).
  */
 export function usePushToTalk() {
   // HIGH_QUALITY uses m4a/AAC on Android and audio/webm on web.
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
-  const started = useRef(false);
+  const [recording, setRecording] = useState(false);
+  const active = useRef(false);
+  const busy = useRef(false);
 
-  const begin = useCallback(async () => {
-    if (Platform.OS !== 'web') {
-      const { requestRecordingPermissionsAsync } = await import('expo-audio');
-      const perm = await requestRecordingPermissionsAsync();
-      if (!perm.granted) throw new Error('Microphone permission is needed to record your answer.');
+  const toggle = useCallback(async (): Promise<string | null> => {
+    if (busy.current) return null; // a double tap must not start and stop at once
+    busy.current = true;
+    try {
+      if (active.current) {
+        active.current = false;
+        setRecording(false);
+        await recorder.stop();
+        // Restore playback routing after recording.
+        await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false, interruptionMode: 'mixWithOthers' }).catch(() => {});
+        muteSounds(false);
+        play('heard');
+        if (!recorder.uri) throw new ApiError(s.errorGeneric);
+        return recorder.uri;
+      }
+      stopAnswer(); // don't record the app's own voice
+      if (Platform.OS !== 'web' && !(await requestRecordingPermissionsAsync()).granted) throw new ApiError(s.errorMic);
+      play('listen');
+      muteSounds(true);
+      await new Promise((r) => setTimeout(r, 260)); // let the chime finish first
+      await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true, interruptionMode: 'doNotMix' });
+      await recorder.prepareToRecordAsync();
+      recorder.record();
+      active.current = true;
+      setRecording(true);
+      return null;
+    } catch (e) {
+      active.current = false;
+      setRecording(false);
+      muteSounds(false);
+      throw e instanceof ApiError ? e : new ApiError(s.errorMic);
+    } finally {
+      busy.current = false;
     }
-    await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true });
-    await recorder.prepareToRecordAsync();
-    recorder.record();
-    started.current = true;
   }, [recorder]);
 
-  const end = useCallback(async (): Promise<string> => {
-    if (!started.current) throw new Error('Not recording.');
-    started.current = false;
-    await recorder.stop();
-    // Restore playback routing after recording.
-    await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false }).catch(() => {});
-    if (!recorder.uri) throw new Error('Recording failed. Please try again.');
-    return recorder.uri;
-  }, [recorder]);
+  // Leaving the screen mid-recording: expo-audio releases the recorder, so only the sounds need restoring.
+  useEffect(
+    () => () => {
+      if (!active.current) return;
+      muteSounds(false);
+      setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false, interruptionMode: 'mixWithOthers' }).catch(() => {});
+    },
+    [],
+  );
 
-  return { begin, end, isRecording: started };
+  return { toggle, recording };
 }
 
-/** Decode base64 mp3 from /api/recipes/ask and play it (CC fix B). Returns a player with replay(). */
-export function playAnswerAudio(base64: string): { replay: () => void } {
-  if (Platform.OS === 'web') {
-    const audio = new Audio(`data:audio/mpeg;base64,${base64}`);
-    audio.play().catch(() => {});
-    return { replay: () => { audio.currentTime = 0; audio.play().catch(() => {}); } };
-  }
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  const uri = `data:audio/mpeg;base64,${base64}`;
-  const player = createAudioPlayer({ uri });
-  player.play();
-  return { replay: () => { player.seekTo(0); player.play(); } };
+let answer: AudioPlayer | null = null;
+
+export function stopAnswer() {
+  answer?.remove();
+  answer = null;
+}
+
+/** Play the base64 mp3 from /api/recipes/ask. A new answer replaces the one playing. */
+export function playAnswer(base64: string) {
+  stopAnswer();
+  answer = createAudioPlayer({ uri: `data:audio/mpeg;base64,${base64}` });
+  answer.play();
 }

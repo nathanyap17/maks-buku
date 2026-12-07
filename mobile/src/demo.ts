@@ -2,8 +2,10 @@
  * Hardcoded data for the browser prototype at /app (EXPO_PUBLIC_DEMO=1).
  * Sample content only: no network calls, nothing saved. The Android app never uses this.
  */
+import { ApiError } from './errors';
 import { SAMPLE_PAGE, SPEECH } from './demoMedia';
-import type { AskResponse, Provenance, Recipe } from './types';
+import saved from './demoScout.json';
+import type { AskResponse, CardStyle, Kitchen, Provenance, Recipe, RecipeEdit, ScoutReport } from './types';
 
 export const DEMO = process.env.EXPO_PUBLIC_DEMO === '1';
 export const samplePage = SAMPLE_PAGE;
@@ -13,7 +15,7 @@ const clone = (r: Recipe): Recipe => JSON.parse(JSON.stringify(r)) as Recipe;
 
 type Row = [text: string, quantity?: string, provenance?: Provenance];
 
-function sample(id: string, title: string, tags: string[], ingredients: Row[], steps: Row[]): Recipe {
+function sample(id: string, title: string, dish: string, tags: string[], ingredients: Row[], steps: Row[]): Recipe {
   return {
     id,
     title,
@@ -29,6 +31,15 @@ function sample(id: string, title: string, tags: string[], ingredients: Row[], s
     raw_text: '',
     has_image: false,
     created_at: '2026-12-07T00:00:00Z',
+    kitchen_id: 'me',
+    dish,
+    from_name: '',
+    sources: [],
+    share_id: '',
+    share_style: 'market',
+    share_message: '',
+    mine: true,
+    kitchen_name: '',
   };
 }
 
@@ -36,6 +47,7 @@ const scanned: Recipe = {
   ...sample(
     'zheng-ji',
     '姜葱蒸鸡 Steamed Chicken (sample)',
+    'chickenrice',
     ['Chinese', '鸡', 'ginger'],
     [['鸡', '1 只'], ['ginger', '5 片'], ['soy sauce', '少许'], ['sesame oil', '1 tsp']],
     [['鸡抹盐, marinate 30 分钟'], ['大火 steam 到熟'], ['淋上 soy sauce 和 sesame oil']],
@@ -57,6 +69,7 @@ let recipes: Recipe[] = [
   sample(
     'zheng-dan',
     '蒸水蛋 Steamed Egg (sample)',
+    'claypot',
     ['Chinese', '蛋'],
     [['egg', '3 粒'], ['温水', '1 杯半', 'voice_confirmed'], ['soy sauce', '1 汤匙']],
     [['打 egg, 加温水, 过滤'], ['小火 steam 十分钟', undefined, 'voice_confirmed']],
@@ -64,6 +77,7 @@ let recipes: Recipe[] = [
   sample(
     'kari-ayam',
     'Kari Ayam (sample)',
+    'curry',
     ['Malay', 'ayam'],
     [['ayam', '1 ekor'], ['rempah kari', '3 sudu'], ['santan', '2 cawan', 'voice_confirmed']],
     [['tumis rempah sampai naik bau'], ['masuk ayam dan santan, masak 40 minit', undefined, 'voice_confirmed']],
@@ -71,20 +85,43 @@ let recipes: Recipe[] = [
   sample(
     'dhal',
     'Dhal Curry (sample)',
+    'curry',
     ['Indian', 'dhal'],
     [['dhal', '1 cup'], ['turmeric', 'half a teaspoon', 'voice_confirmed'], ['onion, dried chilli, curry leaves', 'a handful']],
     [['boil the dhal with turmeric until soft'], ['fry onion, chilli and curry leaves, pour over the dhal']],
   ),
+  {
+    ...sample(
+      'kuih-talam',
+      'Kuih Talam (sample)',
+      'kuih',
+      ['Nyonya', 'pandan'],
+      [['rice flour', '1 cup'], ['pandan juice', '2 cups'], ['santan', '2 cups'], ['gula', 'half a cup']],
+      [['steam the green layer 15 minutes'], ['pour the santan layer on top, steam 15 minutes more']],
+    ),
+    kitchen_id: 'friend',
+    kitchen_name: 'Sample friend’s kitchen',
+    mine: false,
+  },
 ];
+let kitchen: Kitchen = { id: 'me', name: 'Mum’s kitchen', code: 'SAMPLE', friends: [{ id: 'friend', name: 'Sample friend’s kitchen' }] };
+
+const find = (id: string) => {
+  const recipe = recipes.find((r) => r.id === id);
+  if (!recipe) throw new Error('Recipe not found.');
+  return recipe;
+};
+const replace = (next: Recipe) => {
+  recipes = recipes.map((r) => (r.id === next.id ? next : r));
+  return clone(next);
+};
 
 export async function listRecipes(): Promise<Recipe[]> {
   return recipes.map(clone);
 }
 
 export async function getRecipe(id: string): Promise<Recipe> {
-  const recipe = recipes.find((r) => r.id === id);
-  if (!recipe) throw new Error('Recipe not found.');
-  return clone(recipe);
+  return clone(find(id));
 }
 
 export async function scanRecipe(): Promise<Recipe> {
@@ -97,7 +134,7 @@ export async function clarify(
   recipeId: string,
   questionId: string,
   typed?: string,
-): Promise<{ transcript: string; recipe: Recipe }> {
+): Promise<Recipe> {
   await wait(900);
   const recipe = recipes.find((r) => r.id === recipeId);
   const question = recipe?.questions.find((q) => q.id === questionId);
@@ -112,7 +149,7 @@ export async function clarify(
   });
   question.status = 'answered';
   if (recipe.questions.every((q) => q.status === 'answered')) recipe.status = 'verified';
-  return { transcript, recipe: clone(recipe) };
+  return clone(recipe);
 }
 
 /** Canned answers. Chinese questions get the Chinese reply, others the English one. */
@@ -131,4 +168,117 @@ export async function ask(typed?: string): Promise<AskResponse> {
   if (topic === 'chicken' && recipes.find((r) => r.id === scanned.id)?.status !== 'verified') topic = 'other';
   const clip = SPEECH[`${topic}_${/[一-鿿]/.test(transcript) ? 'zh' : 'en'}`];
   return { transcript, answer: clip.text, recipe_id: null, audio_base64: clip.mp3, audio_mime: 'audio/mpeg' };
+}
+
+/** The same rules as apply_edit in backend/app/kitchen.py. */
+function applyEdit(recipe: Recipe, edit: RecipeEdit, changed: Provenance): Recipe {
+  let n = 100;
+  const ingredients = edit.ingredients.map((e) => {
+    const old = recipe.ingredients.find((i) => i.id === e.id);
+    const same = old && old.name === e.name && old.quantity === e.quantity;
+    return { ...e, id: old?.id ?? `i${n++}`, provenance: same ? old.provenance : changed };
+  });
+  const steps = edit.steps.map((e) => {
+    const old = recipe.steps.find((x) => x.id === e.id);
+    return { ...e, id: old?.id ?? `s${n++}`, provenance: old && old.text === e.text ? old.provenance : changed };
+  });
+  const lines = [...ingredients, ...steps];
+  const questions = recipe.questions
+    .filter((q) => lines.some((l) => l.id === q.target))
+    .map((q) => (lines.some((l) => l.id === q.target && l.provenance === changed) ? { ...q, status: 'answered' as const } : q));
+  const status = questions.some((q) => q.status === 'open') ? 'needs_check' : 'verified';
+  return { ...clone(recipe), title: edit.title, tags: edit.tags, dish: edit.dish, ingredients, steps, questions, status };
+}
+
+const add = (recipe: Recipe, change: Partial<Recipe>): Recipe => {
+  const made = { ...clone(recipe), id: `new-${recipes.length}-${recipe.id}`, mine: true, kitchen_id: 'me', kitchen_name: '', has_image: false, share_id: '', ...change };
+  recipes = [made, ...recipes];
+  return clone(made);
+};
+
+export async function editRecipe(id: string, edit: RecipeEdit): Promise<Recipe> {
+  await wait(400);
+  return replace(applyEdit(find(id), edit, 'edited'));
+}
+
+export async function deleteRecipe(id: string): Promise<void> {
+  recipes = recipes.filter((r) => r.id !== id);
+}
+
+export async function copyRecipe(from: { recipe_id: string } | { share_id: string }): Promise<Recipe> {
+  if (!('recipe_id' in from)) throw new Error('Not in the prototype.');
+  const recipe = find(from.recipe_id);
+  return add(recipe, { from_name: recipe.kitchen_name });
+}
+
+// --- ideas: real web searches saved on 7 Dec 2026, so the links are real ---
+
+interface Patch {
+  ingredients: { id: string; name: string; quantity: string | null }[];
+  steps: { id: string; text: string }[];
+  removed: string[];
+}
+const searches = saved as unknown as Record<string, Omit<ScoutReport, 'dish' | 'wish'>>;
+const searchFor = (id = '') => searches[Object.keys(searches).find((k) => id.endsWith(k)) ?? ''];
+
+export async function scout(id?: string): Promise<ScoutReport> {
+  await wait(2800);
+  const found = searchFor(id);
+  if (!found) throw new ApiError('No saved search for this sample. Try steamed egg, kari ayam or dhal.');
+  return { dish: find(id!).title, wish: '', ...found };
+}
+
+export async function adapt(id: string, changes: string[]): Promise<Recipe> {
+  await wait(1200);
+  const recipe = find(id);
+  const edit: RecipeEdit = clone(recipe);
+  for (const version of searchFor(id).versions) {
+    for (const d of version.differences) {
+      if (!changes.includes(d.change)) continue;
+      const patch = (d as unknown as { patch: Patch }).patch;
+      for (const i of patch.ingredients) {
+        const at = edit.ingredients.findIndex((x) => x.id === i.id);
+        if (at >= 0) edit.ingredients[at] = { ...i, note: null };
+        else if (!edit.ingredients.some((x) => x.name === i.name)) edit.ingredients.push({ ...i, note: null });
+      }
+      for (const st of patch.steps) {
+        const at = edit.steps.findIndex((x) => x.id === st.id);
+        if (at >= 0) edit.steps[at] = { ...st, note: null };
+        else edit.steps.push({ ...st, note: null });
+      }
+      edit.ingredients = edit.ingredients.filter((x) => !patch.removed.includes(x.id));
+      edit.steps = edit.steps.filter((x) => !patch.removed.includes(x.id));
+    }
+  }
+  return applyEdit(recipe, { ...edit, title: recipe.title.replace('(sample)', '2.0 (sample)') }, 'online');
+}
+
+export async function saveVersion(id: string, edit: RecipeEdit, sources: string[]): Promise<Recipe> {
+  return add(applyEdit(find(id), edit, 'online'), { sources });
+}
+
+// --- sharing and friends: shown, never sent ---
+
+export async function shareRecipe(id: string, share_style: CardStyle, share_message: string): Promise<{ url: string; recipe: Recipe }> {
+  return { url: '', recipe: replace({ ...find(id), share_style, share_message }) };
+}
+
+export async function stopSharing(id: string): Promise<Recipe> {
+  return clone(find(id));
+}
+
+export async function getKitchen(): Promise<Kitchen> {
+  return kitchen;
+}
+
+export async function renameKitchen(name: string): Promise<Kitchen> {
+  return (kitchen = { ...kitchen, name });
+}
+
+export async function addFriend(): Promise<Kitchen> {
+  return (kitchen = { ...kitchen, friends: [{ id: 'friend', name: 'Sample friend’s kitchen' }] });
+}
+
+export async function removeFriend(id: string): Promise<Kitchen> {
+  return (kitchen = { ...kitchen, friends: kitchen.friends.filter((f) => f.id !== id) });
 }

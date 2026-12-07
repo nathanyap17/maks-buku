@@ -1,0 +1,601 @@
+{
+ "zheng-dan": {
+  "summary": "Your recipe is a classic, simple version. The most interesting thing to try is using chicken broth instead of water for a much richer, savoury flavour.",
+  "queries": [
+   "蒸水蛋 食谱 温水 比例",
+   "steamed egg custard Chinese recipe water ratio soy sauce"
+  ],
+  "versions": [
+   {
+    "url": "https://m.xiachufang.com/recipe/107318650/",
+    "site": "xiachufang.com",
+    "title": "100%能成功的水蒸蛋教程！",
+    "style": "A simple beginner-proof version using one egg with a 1:1.5 warm water ratio.",
+    "facts": [
+     "Uses 1 egg (60g shelled) with 90g warm water, a 1:1.5 ratio",
+     "Seasoned with a little salt and soy sauce, plus sesame oil and scallions to finish",
+     "Stir in warm water slowly while whisking, then strain the egg liquid twice and skim off bubbles",
+     "Cover with plastic wrap and poke holes in it"
+    ],
+    "differences": [
+     {
+      "topic": "Finishing touches",
+      "mine": "soy sauce",
+      "theirs": "sesame oil and scallions",
+      "effect": "Adds a nutty aroma and fresh flavour.",
+      "change": "After steaming, drizzle with sesame oil and sprinkle with chopped scallions.",
+      "patch": {
+       "ingredients": [],
+       "steps": [
+        {
+         "id": "",
+         "text": "淋上 sesame oil, 撒上 chopped scallions"
+        }
+       ],
+       "removed": []
+      }
+     }
+    ]
+   },
+   {
+    "url": "https://redhousespice.com/chinese-steamed-eggs/",
+    "site": "redhousespice.com",
+    "title": "Chinese steamed eggs (蒸蛋羹)",
+    "style": "An English perfectionist guide with a silkier 1:2 egg-to-water ratio and optional prawn garnish.",
+    "facts": [
+     "Ratio is about 1:2 egg to water by volume; 2 medium eggs (100ml) with 200ml water",
+     "Water should be around 45°C, made by mixing boiled water with equal tap water",
+     "Strain the mixture through a sieve into bowls and remove lumps and bubbles",
+     "Cover bowls with pierced cling film to stop condensation dripping"
+    ],
+    "differences": [
+     {
+      "topic": "Seasoning technique",
+      "mine": "soy sauce",
+      "theirs": "light soy sauce and sesame oil, cutting the custard so the sauce soaks in",
+      "effect": "Cutting the egg helps the seasoning flavour the whole dish.",
+      "change": "After steaming, cut the egg into a grid, then pour soy sauce and sesame oil over it.",
+      "patch": {
+       "ingredients": [
+        {
+         "id": "",
+         "name": "sesame oil",
+         "quantity": null
+        }
+       ],
+       "steps": [
+        {
+         "id": "",
+         "text": "切 grid, 淋 soy sauce 和 sesame oil"
+        }
+       ],
+       "removed": []
+      }
+     }
+    ]
+   },
+   {
+    "url": "https://www.siftandsimmer.com/chinese-steamed-egg-custard/",
+    "site": "siftandsimmer.com",
+    "title": "Chinese Steamed Egg Custard",
+    "style": "A savoury Cantonese-style custard using warm chicken stock instead of plain water.",
+    "facts": [
+     "2 large eggs (about 100g) whisked with 1/4 tsp sea salt and 1/8 tsp white pepper",
+     "Add 180ml warm chicken broth or body-temperature water, roughly a 1:2 egg-to-liquid ratio",
+     "Strain into a shallow heat-proof dish and spoon off surface bubbles",
+     "Steam covered on low heat 15-18 minutes until set but slightly jiggly"
+    ],
+    "differences": [
+     {
+      "topic": "Liquid base",
+      "mine": "warm water",
+      "theirs": "warm chicken broth",
+      "effect": "Makes the egg much more savoury and flavourful.",
+      "change": "Use 1.5 cups of warm chicken broth instead of water.",
+      "patch": {
+       "ingredients": [
+        {
+         "id": "i2",
+         "name": "温鸡汤",
+         "quantity": "1 杯半"
+        }
+       ],
+       "steps": [
+        {
+         "id": "s1",
+         "text": "打 egg, 加温鸡汤, 过滤"
+        }
+       ],
+       "removed": []
+      }
+     },
+     {
+      "topic": "Seasoning in egg",
+      "mine": "",
+      "theirs": "whisked with sea salt and white pepper",
+      "effect": "Seasoning the egg mixture itself gives a more even flavour.",
+      "change": "Whisk a pinch of salt and white pepper into the eggs before adding the broth.",
+      "patch": {
+       "ingredients": [],
+       "steps": [
+        {
+         "id": "s1",
+         "text": "打 egg, 加盐, 白胡椒, 加温水, 过滤"
+        }
+       ],
+       "removed": []
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "kari-ayam": {
+  "summary": "Your recipe is a wonderfully simple and classic version of Kari Ayam. The most interesting thing to try is the two-stage coconut milk technique from the first version to make the curry extra creamy and prevent the santan from splitting.",
+  "queries": [
+   "resepi kari ayam santan rempah kari",
+   "Malaysian chicken curry kari ayam recipe coconut milk"
+  ],
+  "versions": [
+   {
+    "url": "https://www.sesudu.com/resepi/kari-ayam/",
+    "site": "sesudu.com",
+    "title": "Kari Ayam Berkrim Pekat (Santan Tak Pecah)",
+    "style": "A detailed classic Malaysian version focused on the two-stage coconut milk technique so the santan does not split.",
+    "facts": [
+     "Serves 6, with 20 minutes prep and 65 minutes cooking time",
+     "Uses 1 whole chicken (1.2-1.5 kg) cut into 10-12 pieces and 3 large potatoes",
+     "Rempah paste of 10 shallots, 5 garlic cloves, 1 inch ginger, 3 lemongrass stalks and soaked dried chillies",
+     "4 tablespoons chicken curry powder mixed with 3-4 tablespoons water before frying to stop it burning"
+    ],
+    "differences": [
+     {
+      "topic": "Coconut Milk",
+      "mine": "masuk ayam dan santan, masak 40 minit",
+      "theirs": "Thin coconut milk (300 ml) goes in first for the 15-20 minute simmer; thick coconut milk (200 ml) only at the end for 3-5 minutes with gentle stirring",
+      "effect": "Makes the curry richer and creamier, and stops the santan from splitting.",
+      "change": "Add half the santan at the start, and the other half in the last 5 minutes of cooking.",
+      "patch": {
+       "ingredients": [],
+       "steps": [
+        {
+         "id": "s2",
+         "text": "masuk ayam dan separuh santan, masak 35 minit"
+        },
+        {
+         "id": "",
+         "text": "masuk separuh santan lagi, masak 5 minit"
+        }
+       ],
+       "removed": []
+      }
+     },
+     {
+      "topic": "Rempah Paste",
+      "mine": "tumis rempah sampai naik bau",
+      "theirs": "Rempah paste of 10 shallots, 5 garlic cloves, 1 inch ginger, 3 lemongrass stalks and soaked dried chillies",
+      "effect": "Adds a much deeper, fresher, and more aromatic flavour to the curry base.",
+      "change": "Blend shallots, garlic, ginger, lemongrass and chillies, then fry this paste until oil separates.",
+      "patch": {
+       "ingredients": [
+        {
+         "id": "",
+         "name": "shallots, garlic, ginger, lemongrass, chillies",
+         "quantity": null
+        }
+       ],
+       "steps": [
+        {
+         "id": "s1",
+         "text": "Blend shallots, garlic, ginger, lemongrass and chillies, then fry this paste until oil separates."
+        }
+       ],
+       "removed": []
+      }
+     }
+    ]
+   },
+   {
+    "url": "https://www.rasa.my/kari-ayam-paling-mudah/",
+    "site": "rasa.my",
+    "title": "Kari Ayam Paling Mudah (Tak Perlu Kisar Rempah)",
+    "style": "A quick shortcut version using ready-made packet curry powder, with no blending of rempah.",
+    "facts": [
+     "Uses 1 medium whole chicken cut small, no grinding of spices needed",
+     "Fries the 4 sekawan spices with sliced shallots, garlic and ginger until fragrant, then adds curry leaves",
+     "Uses 1 small packet of chicken curry powder (Adabi brand mentioned) plus chilli powder and 2 teaspoons cili boh",
+     "Adds 1 small box of santan and 2 boxes of water measured with the santan carton"
+    ],
+    "differences": [
+     {
+      "topic": "Rempah Paste",
+      "mine": "tumis rempah sampai naik bau",
+      "theirs": "Fries the 4 sekawan spices with sliced shallots, garlic and ginger until fragrant, then adds curry leaves",
+      "effect": "Adds a fragrant base without needing to blend a paste.",
+      "change": "Fry cinnamon, star anise, cardamom, cloves, sliced shallots, garlic and ginger before adding the rempah kari.",
+      "patch": {
+       "ingredients": [],
+       "steps": [
+        {
+         "id": "s1",
+         "text": "tumis kayu manis, bunga lawang, buah pelaga, cengkih, bawang merah, bawang putih dan halia. Masuk rempah kari, tumis sampai naik bau."
+        }
+       ],
+       "removed": []
+      }
+     },
+     {
+      "topic": "Santan Amount",
+      "mine": "santan, 2 cawan",
+      "theirs": "Uses 1 small box of santan and 2 boxes of water measured with the santan carton",
+      "effect": "Makes the curry lighter and stretches it to serve more people.",
+      "change": "Add two parts water for every one part santan.",
+      "patch": {
+       "ingredients": [
+        {
+         "id": "",
+         "name": "air",
+         "quantity": "4 cawan"
+        }
+       ],
+       "steps": [
+        {
+         "id": "s2",
+         "text": "masuk ayam, santan dan air, masak 40 minit"
+        }
+       ],
+       "removed": []
+      }
+     }
+    ]
+   },
+   {
+    "url": "https://www.sbs.com.au/food/recipe/malaysian-chicken-curry-gulai-ayam/n128gybvh",
+    "site": "sbs.com.au",
+    "title": "Malaysian chicken curry (gulai ayam)",
+    "style": "Adam Liaw's creamy chicken and potato curry with a blended fresh rempah, made to rest before serving with roti canai.",
+    "facts": [
+     "Serves 4, 20 minutes preparation and 40 minutes cooking, plus 30 minutes standing time",
+     "Uses 1 whole chicken (about 1.6 kg) cut into pieces",
+     "Rempah of 6 red Asian shallots, 4 garlic cloves and a 3-cm piece of ginger, blended smooth",
+     "Fries the rempah about 10 minutes until the oil separates, then adds 2-3 tablespoons Baba's meat curry powder"
+    ],
+    "differences": [
+     {
+      "topic": "Coconut Milk",
+      "mine": "masuk ayam dan santan, masak 40 minit",
+      "theirs": "Uses 400 ml coconut milk to simmer for 20 minutes, then 400 ml coconut cream added at the end",
+      "effect": "Makes the final curry much richer and creamier.",
+      "change": "Add half the santan to cook, then stir in the rest at the very end.",
+      "patch": {
+       "ingredients": [],
+       "steps": [
+        {
+         "id": "s2",
+         "text": "masuk ayam dan 1 cawan santan, masak 40 minit"
+        },
+        {
+         "id": "",
+         "text": "kacau baki santan di akhir"
+        }
+       ],
+       "removed": []
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "dhal": {
+  "summary": "Your recipe is a wonderfully simple and classic version. The most interesting thing to try is the Sri Lankan style, which adds coconut milk for a creamy texture and a special mustard seed tempering at the end.",
+  "queries": [
+   "Dhal curry recipe Malaysia lentils turmeric",
+   "resepi dhal curry kacang merah"
+  ],
+  "versions": [
+   {
+    "url": "https://www.newmalaysiankitchen.com/easy-lentil-dhal-curry-in-25-minutes/",
+    "site": "newmalaysiankitchen.com",
+    "title": "Easy Lentil Dhal Curry In 25 Minutes",
+    "style": "A fast vegan Malaysian version, cooked all in one pot with vegetables and no dried chillies or milk.",
+    "facts": [
+     "Uses 3/4 cups (175 g) Misore Dal with 3 cups (750 ml) water",
+     "Total time 25 minutes: 5 min prep, 20 min cook, serves 4-6",
+     "Fry onion, 2 stalks curry leaves and 1 tsp mixed fenugreek & cumin spices in 1 1/2 tbsp coconut oil until fragrant",
+     "Adds green chili, brinjal, potato, halved tomato and half a bulb of garlic, simmered 15 minutes until lentils soften"
+    ],
+    "differences": [
+     {
+      "topic": "Added vegetables",
+      "mine": "",
+      "theirs": "Adds green chili, brinjal, potato, halved tomato and half a bulb of garlic.",
+      "effect": "This would make the curry a more substantial, one-pot meal.",
+      "change": "Add brinjal, potato, tomato, and garlic to the pot to simmer with the dhal.",
+      "patch": {
+       "ingredients": [
+        {
+         "id": "",
+         "name": "brinjal, potato, tomato, garlic",
+         "quantity": null
+        }
+       ],
+       "steps": [
+        {
+         "id": "s1",
+         "text": "boil the dhal with turmeric, brinjal, potato, tomato, and garlic until soft"
+        }
+       ],
+       "removed": []
+      }
+     }
+    ]
+   },
+   {
+    "url": "https://www.nyonyacooking.com/recipes/dhal-curry~HyD7OwiPG9-7",
+    "site": "nyonyacooking.com",
+    "title": "Dhal Curry",
+    "style": "A mild Mamak-style curry for roti canai, finished with crispy fried onions and blended for thickness.",
+    "facts": [
+     "Uses 250 g chana dhal with 1 1/2 litres of water",
+     "Prep 20 mins, cooking 40 mins, about 405 kcal per serving",
+     "2 dried chillies only, so it is not meant to be hot; add more for spiciness",
+     "Fry half a tbsp turmeric powder with carrot, potato and Indian aubergine, then simmer about 30 minutes on low heat"
+    ],
+    "differences": [
+     {
+      "topic": "Final texture",
+      "mine": "",
+      "theirs": "Blending the dhal briefly at the end creates the thick texture faster.",
+      "effect": "This would give the dhal a thicker, creamier consistency.",
+      "change": "After cooking, blend the dhal briefly until it reaches your desired thickness.",
+      "patch": {
+       "ingredients": [],
+       "steps": [
+        {
+         "id": "",
+         "text": "blend the dhal briefly until it reaches your desired thickness"
+        }
+       ],
+       "removed": []
+      }
+     }
+    ]
+   },
+   {
+    "url": "https://www.islandsmile.org/sri-lankan-dhal-curry-parippu/",
+    "site": "islandsmile.org",
+    "title": "Sri Lankan Dhal Curry (Parippu)",
+    "style": "A creamy Sri Lankan parippu version finished with coconut milk and a mustard-seed tempering.",
+    "facts": [
+     "Uses 1 cup red lentils (masoor dhal) with 1/2 to 1 cup water, cooked until dry",
+     "Finished with 1/2 cup coconut milk simmered on low heat to a porridge-like consistency",
+     "Tempering uses 3 tbsp oil (coconut oil preferred), curry leaves, garlic, onions, 1 tsp turmeric, 1/2-1 tsp mustard seeds and red chilli flakes or 2 dried red chillies",
+     "Mustard seeds are added last and stirred constantly so they do not turn the curry bitter"
+    ],
+    "differences": [
+     {
+      "topic": "Creamy finish",
+      "mine": "",
+      "theirs": "Finished with 1/2 cup coconut milk simmered on low heat to a porridge-like consistency.",
+      "effect": "This would make the dhal rich, creamy, and mild.",
+      "change": "After the dhal is cooked, stir in coconut milk and simmer until it thickens.",
+      "patch": {
+       "ingredients": [
+        {
+         "id": "",
+         "name": "coconut milk",
+         "quantity": null
+        }
+       ],
+       "steps": [
+        {
+         "id": "",
+         "text": "stir in coconut milk and simmer until it thickens"
+        }
+       ],
+       "removed": []
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "zheng-ji": {
+  "summary": "Your version is a wonderfully simple and classic steamed chicken. The most interesting thing to try is the sizzling ginger-scallion oil from the first version, which would add a huge amount of fresh, fragrant flavor.",
+  "queries": [
+   "姜葱蒸鸡 食谱 芝麻油 生抽",
+   "steamed chicken ginger scallion soy sauce sesame oil recipe"
+  ],
+  "versions": [
+   {
+    "url": "https://eatwhatgood.com/zh-hans/recipes/168a1427-6039-4bcd-b874-39f9db88074f/",
+    "site": "eatwhatgood.com",
+    "title": "葱油鸡",
+    "style": "Cantonese whole chicken steamed plain, then dressed with a sizzling ginger-scallion oil poured over at the end.",
+    "facts": [
+     "Uses 1 whole chicken of about 1.2 kg rubbed with 1 tablespoon salt inside and out.",
+     "Half of 100 g sliced ginger and half of 6 scallions go into the chicken cavity for steaming.",
+     "Steam for 20-25 minutes until juices run clear when a skewer pierces the thickest part of the leg.",
+     "The ginger-scallion oil is made by pouring 80 ml very hot smoking oil over chopped ginger and scallions."
+    ],
+    "differences": [
+     {
+      "topic": "Sizzling ginger-scallion oil",
+      "mine": "",
+      "theirs": "Pouring very hot oil over chopped ginger and scallions, then mixing it with soy sauce and sesame oil.",
+      "effect": "This creates a very fragrant, fresh, and aromatic oil that adds a huge burst of flavor.",
+      "change": "Pour 80 ml of very hot oil over 50 g chopped ginger and 3 chopped scallions. Mix this oil with your soy sauce and sesame oil before pouring over the chicken.",
+      "patch": {
+       "ingredients": [
+        {
+         "id": "i2",
+         "name": "ginger",
+         "quantity": "50 g"
+        },
+        {
+         "id": "",
+         "name": "scallions",
+         "quantity": "3"
+        },
+        {
+         "id": "",
+         "name": "oil",
+         "quantity": "80 ml"
+        }
+       ],
+       "steps": [
+        {
+         "id": "s3",
+         "text": "Pour 80 ml of very hot oil over 50 g chopped ginger and 3 chopped scallions. Mix this oil with your soy sauce and sesame oil before pouring over the chicken."
+        }
+       ],
+       "removed": []
+      }
+     },
+     {
+      "topic": "Aromatics inside chicken",
+      "mine": "",
+      "theirs": "Puts sliced ginger and scallions inside the chicken cavity before steaming.",
+      "effect": "This steams the chicken from the inside out, infusing it with a subtle ginger and onion flavor.",
+      "change": "Stuff the chicken cavity with a few slices of ginger and scallions before you steam it.",
+      "patch": {
+       "ingredients": [],
+       "steps": [
+        {
+         "id": "s1",
+         "text": "鸡抹盐, marinate 30 分钟。塞入 ginger 和 scallions"
+        }
+       ],
+       "removed": []
+      }
+     }
+    ]
+   },
+   {
+    "url": "https://www.splendidtable.org/story/2000/12/12/steamed-chicken-with-scallion-ginger-sauce",
+    "site": "splendidtable.org",
+    "title": "Steamed Chicken with Scallion-Ginger Sauce",
+    "style": "Mark Bittman's quick version: simple steamed chicken breasts with a strong scallion-ginger dipping sauce served at the table.",
+    "facts": [
+     "Uses 4 chicken breast halves, bone-in or boneless, with skin left on to keep the meat moist.",
+     "Steam boneless breasts 6-10 minutes, or bone-in breasts 10-15 minutes, over simmering water.",
+     "The sauce is 1 tablespoon minced ginger, 1/2 cup neutral oil (canola or grapeseed), 1/4 cup chopped scallions and salt.",
+     "The chicken is drizzled with 2 tablespoons soy sauce and 1 teaspoon sesame oil before serving."
+    ],
+    "differences": [
+     {
+      "topic": "Separate dipping sauce",
+      "mine": "",
+      "theirs": "Serves a separate sauce made of minced ginger, oil, and chopped scallions for dipping.",
+      "effect": "This lets everyone add as much of the strong, fresh sauce as they like to each bite.",
+      "change": "Make a sauce by mixing 1 tablespoon minced ginger, 1/4 cup chopped scallions, and 1/2 cup oil. Serve it on the side for dipping.",
+      "patch": {
+       "ingredients": [
+        {
+         "id": "",
+         "name": "minced ginger",
+         "quantity": "1 tablespoon"
+        },
+        {
+         "id": "",
+         "name": "chopped scallions",
+         "quantity": "1/4 cup"
+        },
+        {
+         "id": "",
+         "name": "oil",
+         "quantity": "1/2 cup"
+        }
+       ],
+       "steps": [
+        {
+         "id": "",
+         "text": "Mix minced ginger, scallions, and oil to make a dipping sauce."
+        }
+       ],
+       "removed": []
+      }
+     },
+     {
+      "topic": "Chicken cut",
+      "mine": "鸡",
+      "theirs": "Uses 4 chicken breast halves.",
+      "effect": "This cooks much faster than a whole chicken, but can be less juicy.",
+      "change": "Use 4 chicken breasts instead of a whole chicken and steam for 10-15 minutes.",
+      "patch": {
+       "ingredients": [
+        {
+         "id": "i1",
+         "name": "鸡胸肉",
+         "quantity": "4 块"
+        }
+       ],
+       "steps": [
+        {
+         "id": "s2",
+         "text": "大火 steam 到熟 (大概10-15分钟)"
+        }
+       ],
+       "removed": []
+      }
+     }
+    ]
+   },
+   {
+    "url": "https://yourperfectrecipes.com/chinese-steamed-chicken/",
+    "site": "yourperfectrecipes.com",
+    "title": "Chinese Steamed Chicken With Ginger Scallion Sauce",
+    "style": "One-dish version where boneless thighs steam together with shiitake mushrooms and the sauce is spooned over everything.",
+    "facts": [
+     "Uses 4 boneless skinless chicken thighs seasoned with salt and black pepper.",
+     "1 cup of soaked sliced shiitake mushrooms steam with the chicken.",
+     "Steam over boiling water for 15-18 minutes until the chicken is fully cooked.",
+     "The sauce is made by pouring 1 tablespoon hot vegetable oil over 2 tablespoons minced ginger and 2 sliced green onions."
+    ],
+    "differences": [
+     {
+      "topic": "Steaming with mushrooms",
+      "mine": "",
+      "theirs": "Steams the chicken with 1 cup of soaked, sliced shiitake mushrooms in the same dish.",
+      "effect": "The mushrooms will soak up the chicken's juices and add an earthy, savory flavor to the dish.",
+      "change": "Add 1 cup of sliced shiitake mushrooms to the steaming dish with the chicken.",
+      "patch": {
+       "ingredients": [
+        {
+         "id": "",
+         "name": "shiitake mushrooms",
+         "quantity": "1 cup"
+        }
+       ],
+       "steps": [],
+       "removed": []
+      }
+     },
+     {
+      "topic": "Chicken cut",
+      "mine": "鸡",
+      "theirs": "Uses 4 boneless, skinless chicken thighs.",
+      "effect": "Thighs are very moist and flavorful, and they cook quickly without the bone.",
+      "change": "Use 4 boneless, skinless chicken thighs instead of a whole chicken and steam for 15-18 minutes.",
+      "patch": {
+       "ingredients": [
+        {
+         "id": "i1",
+         "name": "boneless, skinless chicken thighs",
+         "quantity": "4"
+        }
+       ],
+       "steps": [
+        {
+         "id": "s2",
+         "text": "大火 steam 到熟 (大概十五到十八分钟)"
+        }
+       ],
+       "removed": []
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

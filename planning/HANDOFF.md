@@ -182,7 +182,7 @@ M. Bump `android.versionCode` in app.json for every APK given to someone.
 - **Build trap:** Gradle reused an old bundle after the API address changed. See Stage 4 in `PLAN.md`.
 - Published 7 Dec: API revision 00002, release v1.0.0 (versionCode 2), landing page and `/app/`. Live checks passed. Next APK: versionCode 3.
 
-## 2026-12-07 23:35 | App 1.1.0, written by CC (Nathan's request) | NOT PUBLISHED
+## 2026-12-07 23:35 | App 1.1.0, written by CC (Nathan's request) | PUBLISHED
 Done:
 - **Layout:** five tabs (Recipes, Ask, Scan, Ideas, Friends), search and cuisine filter, one drawing per dish.
 - **Ideas:** live web search, comparison with her recipe, preview of chosen changes, saved beside the original. Links the search did not return are dropped, and so are amounts that neither the website nor her recipe gives.
@@ -190,6 +190,7 @@ Done:
 - `CookAsk.tsx` is gone. Re-read `mobile/src/` before editing.
 Checks run and results: pytest 41 passed, `tsc` clean. Android 14 emulator against a local API with real ILMU calls: gallery scan, typed question, web search, reorder, share sheet (link and picture), opening shared and invite links, keyboard, sounds. Browser: edit and save, adapt and save, prototype.
 Not done / known issues:
-- Not tested: a real phone, real speech in the new screens, camera capture, the new Firestore queries, the arm64 APK itself.
+- Not tested: a real phone, real speech in the new screens, camera capture, the arm64 APK itself.
 - A book is tied to its phone. There is no way to move it yet.
-- Publish order: API, then set `kitchen_id: ""` on recipes saved by the old app (the new query skips recipes without the field), then the APK and the site.
+- Published with Nathan's approval: API revision 00003, release v1.1.0 (versionCode 3), landing page and `/app/`. The two recipes saved by the old app got `kitchen_id: ""`. Recipes saved by an app without kitchens still get it automatically.
+- Live check with a made-up page: scan, edit, friends, share, copy, question, web search (22 s), adapt, delete. All passed and the test data was removed. Next APK: versionCode 4.

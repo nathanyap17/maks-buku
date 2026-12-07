@@ -214,4 +214,4 @@ Speech tests (computer-made voices only):
 Not done / known issues:
 - No real voice, real phone or real handwriting tested.
 - Release order: API first, then the APK, because the new app needs the new endpoints.
-CC verdict (8 Dec): **OK to publish, approved by Nathan.** pytest 54 passed, `tsc` clean, no keys or email addresses in the changed files.
+CC verdict (8 Dec): **OK to publish, approved by Nathan.** pytest 54 passed, `tsc` clean, no keys or email addresses in the changed files. API revision 00004 is live. Live check with made-up data passed: scan, edit, dish and profile photos (owner, friend, share link, removal), copy, typed and spoken questions, web search, adapt. The test data was removed. Next APK: versionCode 6.

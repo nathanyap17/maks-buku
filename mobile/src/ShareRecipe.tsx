@@ -6,7 +6,7 @@ import { captureRef } from 'react-native-view-shot';
 
 import { getKitchen, messageOf, shareRecipe, stopSharing } from './api';
 import { DEMO } from './demo';
-import { DishArt } from './DishArt';
+import { DishArt, Mum } from './DishArt';
 import { Appear } from './motion';
 import { play } from './sound';
 import { s, shareMessage } from './strings';
@@ -177,7 +177,10 @@ function Card({ ref, recipe, look, kitchen, message }: { ref: Ref<View>; recipe:
           ))}
           {recipe.ingredients.length > shown.length && <Text style={styles.small}>+{recipe.ingredients.length - shown.length}</Text>}
         </View>
-        <Text style={styles.brand}>Mak’s Buku</Text>
+        <View style={styles.brandRow}>
+          <Mum size={40} />
+          <Text style={styles.brand}>Mak’s Buku</Text>
+        </View>
       </View>
     </View>
   );
@@ -195,7 +198,8 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignSelf: 'stretch', gap: 12, borderBottomWidth: 2, borderColor: colors.rule, paddingVertical: 6 },
   lineName: { flex: 1, fontSize: t.small, color: colors.ink },
   lineQty: { fontSize: t.small, fontWeight: '800', color: colors.pen, maxWidth: '50%' },
-  brand: { ...display, fontSize: t.body, lineHeight: 26, color: '#B8403C', marginTop: 4 },
+  brand: { ...display, fontSize: t.body, lineHeight: 26, color: '#B8403C' },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
   small: { fontSize: t.small, color: colors.muted, lineHeight: 23 },
   notice: { backgroundColor: colors.mint, borderRadius: 14, padding: 12 },
   noticeText: { fontSize: t.body, fontWeight: '700', color: colors.ink },

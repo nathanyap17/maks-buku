@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Badge } from './badges';
-import { DishArt } from './DishArt';
+import { DishArt, Mum } from './DishArt';
 import { Icon } from './icons';
 import { Appear, Bob } from './motion';
 import { counts, pair, s, type TextKey } from './strings';
@@ -55,6 +55,7 @@ export function Book({ onOpen, onSettings, onScan }: { onOpen: (id: string) => v
       }
     >
       <View style={styles.header}>
+        <Mum size={64} />
         <View style={{ flex: 1 }}>
           <Text style={styles.hi}>{hi}</Text>
           {hiZh ? <Text style={styles.hiZh}>{hiZh}</Text> : null}
@@ -152,8 +153,8 @@ export function RecipeGrid({ recipes, onOpen }: { recipes: Recipe[]; onOpen: (id
 
 const styles = StyleSheet.create({
   wrap: { padding: 16, gap: 16, paddingBottom: TAB_SPACE },
-  header: { flexDirection: 'row', alignItems: 'center' },
-  hi: { ...display, fontSize: t.hero, lineHeight: 42 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  hi: { ...display, fontSize: 30, lineHeight: 38 },
   hiZh: { fontSize: t.body, fontWeight: '700', color: colors.muted },
   heroWrap: { marginTop: 26 },
   page: { ...border, ...keycap, backgroundColor: colors.card, borderRadius: 20, minHeight: 190, overflow: 'hidden', marginBottom: 4 },

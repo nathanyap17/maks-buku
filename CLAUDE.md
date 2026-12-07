@@ -14,7 +14,7 @@ Shared rules and layout are in `AGENTS.md`; the plan is in `planning/PLAN.md`.
 
 - `--configuration=maks-buku` (local config: project `sfws-jbh-ilmu-workspace-26` and its owner account)
 - Region `asia-southeast1`, service `maks-buku-api`
-- Deploy: `scripts/deploy-backend.ps1`. Web: `scripts/build-web.ps1`, then commit `docs/`.
+- Deploy: `scripts/deploy-backend.ps1`. APK: GitHub Release asset `maks-buku.apk`. Landing page and hardcoded prototype (`/app/`): `scripts/build-web.ps1`, then commit `docs/`.
 - Before a deploy: secret has a version, `requirements.txt` compiled for 3.11 Linux.
 
 Never read or print `backend/.env` or secret values.

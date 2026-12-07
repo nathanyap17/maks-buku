@@ -6,8 +6,8 @@ OpenAI-compatible. Base `https://api.ilmu.ai/v1`, header `Authorization: Bearer 
 |---|---|---|---|
 | Handwriting → text | `ilmu-vision-v1.3` | `/chat/completions` | Image as `{"type":"image_url","image_url":{"url":"data:image/jpeg;base64,..."}}`. **No `json_object`, no tools**: ask for plain text. |
 | Structure, audit, answer | `ilmu-v3.1` (`ilmu-mini-v3.3` is cheaper) | `/chat/completions` | `response_format` `json_object` or `json_schema`. System prompt must mention JSON. Strip code fences before parsing. |
-| Speech → text | `ilmu-asr-v4.2` | `/audio/transcriptions` | multipart `file`, `model`, optional `language`, `prompt` (put dish and ingredient words here). m4a, wav, webm, mp3. |
-| Text → speech | `ilmu-tts-v2.1` | `/audio/speech` | `input`, `voice` (`voice_1`..`voice_5`), `language` (`ms`, `en`, `auto`), `response_format: mp3`. Returns bytes. |
+| Speech → text | `ilmu-asr-v4.2` | `/audio/transcriptions` | Mandarin, English, Malay, including mixed in one sentence. Send no `language`: ours is mixed. multipart `file`, `model`, optional `language`, `prompt` (put dish and ingredient words here). m4a, wav, webm, mp3. |
+| Text → speech | `ilmu-tts-v2.1` | `/audio/speech` | `input`, `voice` (`voice_1`..`voice_5`), `language` (`auto` covers Malay, English and Mandarin; also `ms`, `en`, `zh`, `id`, `yue` for Cantonese), `response_format: mp3`. Returns bytes. |
 | Embeddings (stretch) | `ilmu-embedding-v1` | `/embeddings` | 4096 dimensions. |
 
 Limits: 60 requests/min per model. 429 `rate_limit.exceeded`: wait `Retry-After`. 402 `billing.no_allocation`: balance empty.

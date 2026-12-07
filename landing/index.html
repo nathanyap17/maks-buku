@@ -1,0 +1,707 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mak's Buku</title>
+<meta name="description" content="An Android app that reads a mother's handwritten recipe book in Mandarin, English or Malay, asks her about the vague parts, and answers by voice while she cooks.">
+<meta property="og:title" content="Mak's Buku">
+<meta property="og:description" content="Snap her notebook. Hear her voice.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='5' y='3' width='22' height='26' rx='3' fill='%23FBBF24' stroke='%23182232' stroke-width='2'/><path d='M11 3v26' stroke='%23182232' stroke-width='2'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Baloo+2:wght@700;800&family=Kalam:wght@400;700&family=Long+Cang&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add('js')</script>
+<style>
+@property --spin { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+:root {
+  --canvas: #DFF1FC; --ink: #182232; --card: #FFFFFF; --marigold: #FBBF24;
+  --mint: #80E2AF; --butter: #FDF0B8; --lavender: #CBC3FA; --muted: #46566A; --margin-red: #D9534F; --pen: #23408E;
+  --display: "Baloo 2", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --body: "Atkinson Hyperlegible", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", Verdana, sans-serif;
+  --hand: "Kalam", "Long Cang", "KaiTi", cursive;
+  --rule: 2.75rem;
+  --spring: cubic-bezier(.3, 1.5, .5, 1);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--canvas); color: var(--ink); font: 1.125rem/1.6 var(--body); overflow-x: clip; }
+h1, h2, h3 { font-family: var(--display); line-height: 1.08; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(2.75rem, 6.4vw, 4.75rem); font-weight: 800; letter-spacing: -0.02em; }
+h2 { font-size: clamp(2rem, 4.5vw, 3rem); font-weight: 800; letter-spacing: -0.01em; }
+h3 { font-size: 1.5rem; font-weight: 700; }
+p { margin: 0; max-width: 62ch; }
+a { color: inherit; text-underline-offset: 0.2em; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; border-radius: 4px; }
+.wrap { width: min(100% - 2.5rem, 70rem); margin-inline: auto; }
+.band { position: relative; padding-block: clamp(4rem, 9vw, 7rem); }
+.band-white { background: var(--card); border-block: 2px solid var(--ink); }
+.lead { font-size: 1.25rem; margin-top: 1rem; }
+.defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+.top { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; align-items: center; justify-content: space-between; padding-block: 1.25rem; }
+.brand { font: 800 1.5rem/1 var(--display); text-decoration: none; }
+.top nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.25rem; font-size: 1rem; }
+.top nav a { padding-block: 0.375rem; }
+.quiet { background: none; border: 2px solid var(--ink); border-radius: 8px; padding: 0.25rem 0.75rem; font-size: 1rem; cursor: pointer; }
+
+.btn { display: inline-block; padding: 0.875rem 1.5rem; border: 2px solid var(--ink); border-radius: 12px; background: var(--marigold); color: var(--ink); font: 700 1.25rem/1.3 var(--display); text-decoration: none; box-shadow: 0 4px 0 var(--ink); cursor: pointer; transition: transform .12s, box-shadow .12s; }
+.btn:hover { transform: translateY(-2px); box-shadow: 0 6px 0 var(--ink); }
+.btn:active { transform: translateY(4px); box-shadow: 0 0 0 var(--ink); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; margin-top: 2rem; }
+
+/* Dishes */
+.dish { display: block; width: 7rem; height: 7rem; overflow: visible; }
+.float { position: absolute; pointer-events: none; animation: bob 5s ease-in-out infinite alternate; }
+.edge { position: absolute; pointer-events: none; }
+@keyframes bob { from { transform: translateY(-7px) rotate(-5deg); } to { transform: translateY(9px) rotate(5deg); } }
+.steam path { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; opacity: 0; animation: steam 2.6s ease-in-out infinite; }
+.steam path:nth-child(2) { animation-delay: .7s; }
+.steam path:nth-child(3) { animation-delay: 1.4s; }
+@keyframes steam { 0% { opacity: 0; transform: translateY(10px); } 40% { opacity: .55; } 100% { opacity: 0; transform: translateY(-14px); } }
+@supports (animation-timeline: view()) {
+  .edge { animation: drift linear both; animation-timeline: view(); }
+  @keyframes drift { from { transform: translateY(90px) rotate(-28deg); } to { transform: translateY(-90px) rotate(28deg); } }
+}
+
+/* Hero */
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(2rem, 5vw, 4.5rem); align-items: center; padding-block: 2rem clamp(5rem, 9vw, 7rem); }
+.zh-line { font: 400 clamp(1.75rem, 3.6vw, 2.5rem)/1.3 var(--hand); color: var(--pen); margin-top: 0.75rem; -webkit-text-stroke: 0.5px; }
+.zh-line span { display: inline-block; }
+.stage { position: relative; padding-top: 2.5rem; }
+.stage .f1 { top: -2.75rem; right: 1rem; z-index: 2; }
+.stage .f2 { bottom: 4rem; left: -4.75rem; z-index: 2; animation-duration: 6.2s; }
+.stage .f3 { top: 30%; right: -5rem; z-index: 2; animation-duration: 5.6s; }
+.book { position: relative; background-color: var(--card); border: 2px solid var(--ink); border-radius: 4px 18px 18px 4px; box-shadow: 0 8px 0 var(--ink); padding: var(--rule) 1.5rem 1.5rem 4.5rem; transform: rotate(-1.2deg);
+  background-image: linear-gradient(to right, transparent 3.25rem, var(--margin-red) 3.25rem, var(--margin-red) calc(3.25rem + 2px), transparent calc(3.25rem + 2px)), repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--rule) - 1px), #B9D3E6 calc(var(--rule) - 1px), #B9D3E6 var(--rule)); }
+.book ul { list-style: none; margin: 0; padding: 0; }
+.ln { font-family: var(--hand); font-size: 1.5rem; line-height: var(--rule); color: var(--pen); white-space: nowrap; }
+.ln [lang|="zh"], .gaps td:first-child [lang|="zh"], .cell.hand [lang|="zh"] { font-size: 1.25em; line-height: 1; white-space: nowrap; -webkit-text-stroke: 0.7px; }
+.ln.title { font-size: 1.75rem; font-weight: 700; }
+.vague { position: relative; }
+.vague::after { content: ""; position: absolute; left: -3px; right: -3px; top: 50%; height: 3px; border-radius: 2px; background: var(--margin-red); transform: scaleX(1) rotate(-4deg); transform-origin: left; }
+.fixed { display: inline-block; line-height: 1.35; padding: 0 0.5rem; margin-left: 0.5rem; background: var(--mint); border-radius: 6px; color: var(--ink); font-weight: 700; }
+.talk { display: grid; gap: 0.75rem; margin-top: 1.25rem; min-height: 9.5rem; align-content: start; }
+.say { display: flex; align-items: center; gap: 0.75rem; justify-self: start; max-width: 100%; border: 2px solid var(--ink); border-radius: 18px 18px 18px 4px; background: var(--butter); padding: 0.625rem 1rem; font-weight: 700; font-size: 1.1875rem; line-height: 1.4; }
+.say.mum { justify-self: end; border-radius: 18px 18px 4px 18px; background: var(--mint); }
+.wave { display: inline-flex; align-items: center; gap: 3px; height: 1.5rem; flex: none; }
+.wave i { width: 4px; height: 100%; border-radius: 2px; background: var(--ink); transform: scaleY(.25); }
+.speaking .wave i { animation: wave .5s ease-in-out infinite alternate; }
+.wave i:nth-child(2) { animation-delay: .12s !important; } .wave i:nth-child(3) { animation-delay: .25s !important; } .wave i:nth-child(4) { animation-delay: .06s !important; }
+@keyframes wave { to { transform: scaleY(1); } }
+.caption { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; font-size: 1rem; color: var(--muted); margin-top: 1.75rem; }
+.caption .btn { font-size: 1.125rem; padding: 0.625rem 1.125rem; background: var(--card); }
+/* The page writes itself, then the conversation fills in the vague amount. */
+.js .playing .ln { clip-path: inset(-20% 100% -20% 0); }
+.js .playing .ln.on { clip-path: inset(-20% -10% -20% 0); transition: clip-path .55s linear; }
+.js .playing .say { opacity: 0; transform: scale(.6); transform-origin: left bottom; }
+.js .playing .say.mum { transform-origin: right bottom; }
+.js .playing .say.on { opacity: 1; transform: none; transition: opacity .15s, transform .45s var(--spring); }
+.js .playing .vague::after { transform: scaleX(0) rotate(-4deg); }
+.js .playing.done .vague::after { transform: scaleX(1) rotate(-4deg); transition: transform .3s ease-out; }
+.js .playing .fixed { opacity: 0; transform: scale(2) rotate(-12deg); }
+.js .playing.done .fixed { opacity: 1; transform: none; transition: opacity .1s .3s, transform .4s .3s var(--spring); }
+
+/* Problem */
+.gaps { width: 100%; border-collapse: collapse; margin-top: 2.5rem; }
+.gaps th { text-align: left; padding: 0 1rem 0.75rem 0; font-size: 1rem; color: var(--muted); }
+.gaps td { border-top: 2px solid var(--ink); padding: 1.125rem 1rem 1.125rem 0; vertical-align: middle; }
+.gaps td:first-child { font: 400 1.75rem/1.35 var(--hand); color: var(--pen); width: 45%; }
+
+/* Lazy Susan */
+.table { display: grid; grid-template-columns: minmax(0, 33rem) minmax(0, 1fr); gap: 3rem clamp(2rem, 6vw, 5rem); align-items: center; }
+.susan { --spin: 0deg; position: relative; width: 100%; aspect-ratio: 1; container-type: inline-size; transition: --spin 1.5s cubic-bezier(.3, 1.25, .45, 1); }
+.disc { position: absolute; inset: 3%; border: 2px solid var(--ink); border-radius: 50%; background: radial-gradient(circle, var(--marigold) 0 24%, var(--ink) 24% 24.6%, #FFE7A3 24.6% 69%, var(--ink) 69% 70%, #F3C66B 70%); transform: rotate(var(--spin)); }
+.susan::before { content: ""; position: absolute; inset: 3%; border-radius: 50%; background: var(--ink); transform: translateY(10px); }
+.disc::before, .disc::after { content: ""; position: absolute; inset: 11%; border-radius: 50%; border: 2px dashed #B8862D; }
+.disc::after { inset: 33%; border-style: dotted; }
+.seat { position: absolute; left: 50%; top: 50%; width: 24cqw; height: 24cqw; margin: -12cqw; transform: rotate(calc(var(--a) + var(--spin))) translateY(-35cqw) rotate(calc(-1 * (var(--a) + var(--spin)))) scale(var(--s, .82)); opacity: var(--o, .5); transition: opacity .5s, scale .5s; }
+.seat .dish { width: 100%; height: 100%; }
+.seat.near { --s: 1.12; --o: 1; }
+.hub { position: absolute; inset: 36%; display: grid; place-content: center; text-align: center; font: 800 clamp(1.375rem, 6cqw, 2rem)/1.15 var(--hand); }
+.picks { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.75rem; }
+.pick { background: var(--card); border: 2px solid var(--ink); border-radius: 999px; padding: 0.5rem 1.25rem; font: 700 1.125rem/1.4 var(--display); cursor: pointer; box-shadow: 0 3px 0 var(--ink); }
+.pick[aria-pressed="true"] { background: var(--ink); color: #fff; transform: translateY(3px); box-shadow: none; }
+.about { margin-top: 1.5rem; min-height: 6.5rem; }
+.reasons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem; margin-top: clamp(3rem, 6vw, 4.5rem); }
+.reasons p { margin-top: 0.5rem; }
+
+/* Solution */
+.steps { list-style: none; margin: 2.5rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 2px solid var(--ink); border-radius: 18px; overflow: hidden; }
+.steps li { padding: 1.75rem; background: var(--butter); }
+.steps li + li { border-left: 2px solid var(--ink); }
+.steps li:nth-child(2) { background: var(--mint); }
+.steps li:nth-child(3) { background: var(--lavender); }
+.steps svg { display: block; width: 100%; height: 10.5rem; margin-bottom: 1.25rem; overflow: visible; }
+.steps p { margin-top: 0.625rem; }
+.sweep { animation: sweep 2.4s ease-in-out infinite alternate; }
+@keyframes sweep { to { transform: translateY(84px); } }
+.ring { transform-box: fill-box; transform-origin: center; animation: ring 2s ease-out infinite; }
+.ring.b { animation-delay: 1s; }
+@keyframes ring { from { transform: scale(.7); opacity: .9; } to { transform: scale(1.9); opacity: 0; } }
+.toss { transform-box: fill-box; transform-origin: center; animation: toss 1.5s cubic-bezier(.3, 0, .6, 1) infinite alternate; }
+.toss.b { animation-delay: -.5s; } .toss.c { animation-delay: -1s; }
+@keyframes toss { to { transform: translateY(-34px) rotate(150deg); } }
+
+/* Architecture */
+.flows { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2rem; }
+.map { position: relative; margin-top: 2rem; display: grid; grid-template-columns: 12rem minmax(0, 1fr) 17rem; grid-template-areas: "phone api models" ". stores models"; column-gap: clamp(3rem, 9vw, 7rem); row-gap: 3.5rem; }
+.wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.wires path { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 2 7; stroke-linecap: round; }
+.wires path.live { stroke-width: 4; stroke-dasharray: none; }
+.packet { opacity: 0; }
+.packet circle { fill: var(--marigold); stroke: var(--ink); stroke-width: 2.5; }
+.node { position: relative; border: 2px solid var(--ink); border-radius: 14px; background: var(--card); padding: 0.875rem 1.125rem; transition: background .25s, transform .35s var(--spring); }
+.node h3 { font-size: 1.25rem; }
+.node p { font-size: 1rem; line-height: 1.45; margin-top: 0.25rem; }
+.node.hot { background: var(--marigold); transform: scale(1.04); }
+.phone { grid-area: phone; align-self: center; border-radius: 26px; padding-block: 2.25rem; text-align: center; }
+.phone::before { content: ""; position: absolute; top: 0.75rem; left: 50%; width: 3rem; height: 6px; margin-left: -1.5rem; border-radius: 3px; background: var(--ink); }
+.api { grid-area: api; display: flex; flex-direction: column; justify-content: center; }
+.api.hot { transform: none; }
+.pipe { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 0.5rem; font-size: 1rem; }
+.pipe li { border: 2px solid var(--ink); border-radius: 8px; padding: 0.375rem 0.75rem; background: var(--canvas); }
+.models { grid-area: models; display: grid; gap: 1rem; align-content: stretch; }
+.models .node { background: var(--lavender); }
+.stores { grid-area: stores; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.stores .node { background: var(--mint); }
+.models .node.hot, .stores .node.hot { background: var(--marigold); }
+.story { margin: 2.5rem 0 0; padding: 0; list-style: none; counter-reset: n; display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.75rem; }
+.story li { counter-increment: n; border-top: 4px solid #A9C6DA; padding-top: 0.75rem; font-size: 1.0625rem; line-height: 1.45; transition: border-color .2s; }
+.story li::before { content: counter(n) ". "; font-weight: 700; }
+.story li.on { border-color: var(--ink); }
+
+/* One line, start to finish */
+.trace { margin-top: clamp(4rem, 8vw, 6rem); }
+.track { list-style: none; margin: 2rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2.5rem; }
+.track li { position: relative; }
+.track li + li::before { content: ""; position: absolute; left: -2.125rem; top: 3.25rem; width: 1.5rem; height: 1rem; background: var(--ink); clip-path: polygon(0 38%, 62% 38%, 62% 0, 100% 50%, 62% 100%, 62% 62%, 0 62%); }
+.cell { display: grid; align-content: center; height: 7.5rem; border: 2px solid var(--ink); border-radius: 14px; background: var(--card); padding: 0.75rem 1rem; line-height: 1.4; }
+.cell.hand { font: 400 1.75rem/1.2 var(--hand); color: var(--pen); }
+.cell.ask { background: var(--butter); font-weight: 700; }
+.cell.ok { background: var(--mint); }
+.cell b { font-size: 1.375rem; }
+.track p { margin-top: 0.75rem; font-size: 1.0625rem; line-height: 1.45; }
+
+/* Tiffin carrier */
+.tiffin { position: relative; margin: 5.5rem auto 0; max-width: 54rem; padding: 0 2rem; }
+.handle { position: absolute; inset: -3.5rem 0.25rem 0; border: 8px solid var(--ink); border-radius: 3.5rem 3.5rem 10px 10px; }
+.handle::before { content: ""; position: absolute; left: 50%; top: -1.25rem; width: 9rem; height: 1.75rem; margin-left: -4.5rem; border: 2px solid var(--ink); border-radius: 999px; background: var(--margin-red); }
+.tiers { position: relative; margin: 0; padding: 0 0 1.25rem; }
+.tier { position: relative; display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 0.25rem 1.5rem; align-items: center; min-height: 6.25rem; padding: 1rem 2rem; border: 2px solid var(--ink); border-radius: 12px 12px 34px 34px; background: var(--c); margin-top: 0.75rem; box-shadow: inset 0 9px 0 rgb(255 255 255 / .55), inset -18px 0 0 rgb(24 34 50 / .07); }
+.tier dt { font: 800 1.5rem/1.1 var(--display); }
+.tier dd { margin: 0; }
+.tier code { font-family: inherit; font-weight: 700; white-space: nowrap; }
+.js .tiffin.wait .tier { transform: translateY(calc(-120px - var(--i) * 60px)) rotate(calc((var(--i) - 2.5) * 2.5deg)); opacity: 0; }
+.js .tiffin .tier { transition: transform .65s var(--spring), opacity .2s; transition-delay: calc((5 - var(--i)) * 150ms); }
+.specs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2rem 1.5rem; margin: 4rem 0 0; }
+.specs div { border-top: 2px solid var(--ink); padding-top: 0.75rem; }
+.specs dt { font-size: 1rem; color: var(--muted); }
+.specs dd { margin: 0.125rem 0 0; font-weight: 700; line-height: 1.4; }
+
+.split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 2rem clamp(2rem, 6vw, 5rem); }
+.prose h3 + p { margin-top: 0.375rem; }
+.prose p + h3 { margin-top: 2rem; }
+
+.get { background: var(--marigold); border-top: 2px solid var(--ink); }
+.get .wrap { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2.5rem clamp(2rem, 6vw, 5rem); align-items: center; }
+.get .btn { background: var(--card); }
+.get ol { margin: 1.5rem 0 0; padding-left: 1.5rem; max-width: 58ch; }
+.get li + li { margin-top: 0.5rem; }
+.qr { position: relative; background: #fff; border: 2px solid var(--ink); border-radius: 18px; box-shadow: 0 8px 0 var(--ink); padding: 1.25rem; text-align: center; font-weight: 700; }
+.qr img { display: block; width: min(17rem, 68vw); height: auto; margin: 0 auto 0.75rem; }
+.note { margin-top: 1.5rem; font-size: 1.0625rem; }
+footer { background: var(--ink); color: #fff; padding-block: 2.5rem; font-size: 1rem; }
+footer p + p { margin-top: 0.5rem; }
+footer :focus-visible { outline-color: #fff; }
+
+@media (max-width: 80rem) { .stage .f2 { left: -3rem; } .stage .f3 { display: none; } }
+@media (max-width: 60rem) {
+  .hero, .split, .table, .get .wrap { grid-template-columns: minmax(0, 1fr); }
+  .susan { max-width: 33rem; margin-inline: auto; }
+  .reasons, .steps { grid-template-columns: minmax(0, 1fr); }
+  .steps li + li { border-left: 0; border-top: 2px solid var(--ink); }
+  .specs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .qr { justify-self: start; }
+  .edge { display: none; }
+  .stage .f2 { display: none; }
+  .map { grid-template-columns: minmax(0, 1fr); grid-template-areas: "phone" "api" "models" "stores"; row-gap: 2rem; }
+  .phone { justify-self: start; }
+  .models { margin-left: 3rem; }
+  .stores { margin-left: 3rem; grid-template-columns: minmax(0, 1fr); }
+  .track { grid-template-columns: minmax(0, 1fr); gap: 2.75rem; }
+  .track li + li::before { left: 1.5rem; top: -2.125rem; transform: rotate(90deg); }
+  .cell { height: auto; min-height: 5rem; }
+}
+@media (max-width: 34rem) {
+  .book { padding: var(--rule) 1rem 1.25rem 2.75rem; background-image: linear-gradient(to right, transparent 2rem, var(--margin-red) 2rem, var(--margin-red) calc(2rem + 2px), transparent calc(2rem + 2px)), repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--rule) - 1px), #B9D3E6 calc(var(--rule) - 1px), #B9D3E6 var(--rule)); }
+  .ln { font-size: 1.1875rem; } .ln.title { font-size: 1.125rem; }
+  .say { font-size: 1.0625rem; }
+  .stage .f1 { top: -3rem; right: 0; } .stage .f1 .dish { width: 5.5rem; height: 5.5rem; }
+  .tiffin { padding: 0 1.25rem; margin-inline: -0.5rem; }
+  .tier { grid-template-columns: minmax(0, 1fr); padding: 1.25rem 1.25rem 1rem; border-radius: 12px 12px 26px 26px; }
+  .gaps td:first-child { font-size: 1.375rem; }
+}
+.still *, .still *::before, .still *::after { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  #still { display: none; }
+}
+</style>
+</head>
+<body>
+
+<svg class="defs" aria-hidden="true">
+  <defs>
+    <g id="steam3" class="steam"><path d="M44 30q-7-8 0-15t0-15"/><path d="M60 26q-7-8 0-15t0-15"/><path d="M76 30q-7-8 0-15t0-15"/></g>
+  </defs>
+  <!-- Chinese -->
+  <symbol id="dimsum" viewBox="0 0 120 120" stroke="#182232" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M12 62v28c0 12 22 20 48 20s48-8 48-20V62z" fill="#D9A35B"/><path d="M12 76c0 12 22 20 48 20s48-8 48-20" fill="none"/>
+    <path d="M30 78v26M90 78v26" fill="none"/><ellipse cx="60" cy="62" rx="48" ry="20" fill="#F0CB8B"/>
+    <path d="M22 60c0-12 8-20 18-20s18 8 18 20c0 6-36 6-36 0z" fill="#fff"/><path d="M62 60c0-12 8-20 18-20s18 8 18 20c0 6-36 6-36 0z" fill="#fff"/><path d="M40 68c0-14 9-23 20-23s20 9 20 23c0 7-40 7-40 0z" fill="#fff"/>
+    <path d="M60 46v9M54 48l2 8M66 48l-2 8M40 41v6M80 41v6" fill="none" stroke-width="2.5"/><circle cx="60" cy="45" r="3" fill="#D9534F"/>
+  </symbol>
+  <symbol id="noodles" viewBox="0 0 120 120" stroke="#182232" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M70 50 104 8M80 52l34-36" fill="none" stroke="#182232" stroke-width="7"/><path d="M70 50 104 8M80 52l34-36" fill="none" stroke="#D9534F" stroke-width="3"/>
+    <ellipse cx="60" cy="56" rx="50" ry="16" fill="#F6D27A"/><path d="M20 56q10-12 20 0t20 0 20 0 18-2M26 62q9-9 18 0t18 0 18 0 12-2M34 49q8-7 16 0t16 0 16-1" fill="none" stroke="#B8862D" stroke-width="2.5"/>
+    <path d="M24 54c4-10 16-12 22-4-6 8-16 10-22 4z" fill="#FFF3DC"/><path d="M70 60c2-9 14-12 20-5-4 9-14 11-20 5z" fill="#FFF3DC"/><path d="M50 50q6-10 14-4-2 8-14 4z" fill="#5DB075"/>
+    <path d="M10 56c0 30 18 50 50 50s50-20 50-50c-4 10-26 16-50 16S14 66 10 56z" fill="#fff"/><path d="M19 82q8 6 15 1t14 5 14 0 14 0 14-5 12-2" fill="none" stroke="#23408E"/><path d="M42 105h36v6H42z" fill="#fff"/>
+  </symbol>
+  <symbol id="chickenrice" viewBox="0 0 120 120" stroke="#182232" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <ellipse cx="60" cy="72" rx="54" ry="32" fill="#fff"/><ellipse cx="60" cy="70" rx="41" ry="22" fill="#DFF1FC" stroke-width="2"/>
+    <path d="M20 66c0-20 12-32 26-32s26 12 26 32c0 9-52 9-52 0z" fill="#FFF8E1"/><path d="M33 52l3 2M45 44l3 2M54 56l3 2M40 61l3 1M58 47l2 2" fill="none" stroke-width="2"/>
+    <path d="M58 82c-2-8 4-16 10-18l8 4c-6 4-8 10-8 18z" fill="#F6C98F"/><path d="M69 84c-2-8 4-16 10-18l8 4c-6 4-8 10-8 18z" fill="#F6C98F"/><path d="M80 83c-2-8 4-16 10-18l8 4c-6 4-8 10-8 18z" fill="#F6C98F"/>
+    <circle cx="36" cy="84" r="7" fill="#A8DE9A"/><circle cx="47" cy="87" r="7" fill="#A8DE9A"/><path d="M78 58q4-12 14-10-2 10-14 10z" fill="#5DB075"/>
+  </symbol>
+  <!-- Malay -->
+  <symbol id="nasilemak" viewBox="0 0 120 120" stroke="#182232" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M6 78C16 46 44 24 110 26c6 40-16 74-56 80C30 108 12 98 6 78z" fill="#5DB075"/><path d="M8 80C40 74 80 56 108 28M34 70l-8-16M56 62l-8-22M78 49l-6-19M44 74l12 26M66 62l16 26" fill="none" stroke="#2F7A4A" stroke-width="2"/>
+    <path d="M30 76c0-20 12-32 28-32s28 12 28 32c0 9-56 9-56 0z" fill="#fff"/><path d="M44 60l3 2M56 52l3 2M66 64l3 2" fill="none" stroke-width="2"/>
+    <path d="M46 48c4-9 18-10 24-2 3 8-6 11-11 9-6 5-16 1-13-7z" fill="#D9534F"/><ellipse cx="88" cy="62" rx="12" ry="9" fill="#fff" transform="rotate(-24 88 62)"/><circle cx="88" cy="62" r="5" fill="#FBBF24"/>
+    <circle cx="38" cy="90" r="8" fill="#A8DE9A"/><circle cx="50" cy="94" r="8" fill="#A8DE9A"/><path d="M66 90q6-5 12-1M72 97q6-5 12-2M78 84q5-4 10-1" fill="none" stroke-width="4"/>
+  </symbol>
+  <symbol id="satay" viewBox="0 0 120 120" stroke="#182232" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <g id="stick"><path d="M8 100 82 26" fill="none" stroke-width="6"/><path d="M8 100 82 26" fill="none" stroke="#F0CB8B" stroke-width="2"/><rect x="33" y="54" width="20" height="17" rx="6" fill="#C9752F" transform="rotate(-45 43 62)"/><rect x="47" y="40" width="20" height="17" rx="6" fill="#E08E3E" transform="rotate(-45 57 48)"/><rect x="61" y="26" width="20" height="17" rx="6" fill="#C9752F" transform="rotate(-45 71 34)"/></g>
+    <use href="#stick" x="15" y="9"/><use href="#stick" x="30" y="18"/>
+    <path d="M62 88c0 16 10 24 25 24s25-8 25-24z" fill="#fff"/><ellipse cx="87" cy="88" rx="25" ry="9" fill="#B9682B"/><path d="M78 87h3M88 90h3M95 86h3" fill="none" stroke="#F6D27A"/>
+  </symbol>
+  <symbol id="ketupat" viewBox="0 0 120 120" stroke="#182232" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M60 22C56 8 44 4 34 8M60 22C64 8 76 4 86 8M60 100c-6 8-16 12-24 10M60 100c6 8 16 12 24 10" fill="none" stroke-width="8"/><path d="M60 22C56 8 44 4 34 8M60 22C64 8 76 4 86 8M60 100c-6 8-16 12-24 10M60 100c6 8 16 12 24 10" fill="none" stroke="#A8DE9A" stroke-width="3"/>
+    <path d="M60 18 102 60 60 102 18 60z" fill="#5DB075"/><path d="M60 18 74 32 60 46 46 32zM32 46 46 60 32 74 18 60zM60 46 74 60 60 74 46 60zM88 46l14 14-14 14-14-14zM60 74l14 14-14 14-14-14z" fill="#C6EBA8"/><path d="M46 32 88 74M32 46l42 42M74 32 32 74M88 46 46 88" fill="none"/>
+  </symbol>
+  <!-- Indian -->
+  <symbol id="roti" viewBox="0 0 120 120" stroke="#182232" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <ellipse cx="60" cy="66" rx="55" ry="38" fill="#fff"/><path d="M12 62c0-20 18-30 38-30s36 10 36 28-16 30-38 30S12 80 12 62z" fill="#F2C57C"/>
+    <path d="M48 60c4-5 12-1 9 5-4 8-20 5-20-5 0-13 20-18 30-8 10 12-2 28-20 27-17-1-27-12-24-24" fill="none" stroke="#B0722A"/><path d="M26 50l5 3M62 44l5 2M70 70l4-2M36 80l4-3" fill="none" stroke="#B0722A" stroke-width="4"/>
+    <path d="M72 72c0 14 8 22 20 22s20-8 20-22z" fill="#CBC3FA"/><ellipse cx="92" cy="72" rx="20" ry="8" fill="#E58A2B"/><path d="M84 71h3M94 74h3" fill="none" stroke="#FDF0B8"/>
+  </symbol>
+  <symbol id="thosai" viewBox="0 0 120 120" stroke="#182232" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M4 66C20 36 92 30 116 58c-10 36-88 48-112 8z" fill="#5DB075"/><path d="M6 66c30-4 76-6 108-8M34 64l-6-15M60 62l-6-21M84 60l-4-17" fill="none" stroke="#2F7A4A" stroke-width="2"/>
+    <path d="M14 68 92 34c10-2 14 12 6 17L28 82c-10 4-20-8-14-14z" fill="#EDB25C"/><path d="M22 76 96 42M36 62l5 10M56 53l5 10M76 45l5 9" fill="none" stroke="#B0722A" stroke-width="2"/><ellipse cx="95" cy="43" rx="6" ry="9" fill="#F9DDA6" transform="rotate(-20 95 43)"/>
+    <ellipse cx="58" cy="84" rx="12" ry="8" fill="#fff"/><ellipse cx="80" cy="78" rx="12" ry="8" fill="#D9534F"/><ellipse cx="100" cy="68" rx="10" ry="7" fill="#FBBF24"/>
+  </symbol>
+  <symbol id="tehtarik" viewBox="0 0 120 120" stroke="#182232" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <ellipse cx="58" cy="104" rx="42" ry="9" fill="#fff"/><path d="M84 52c22-4 24 30-2 30" fill="none" stroke-width="11"/><path d="M84 52c22-4 24 30-2 30" fill="none" stroke="#DFF1FC" stroke-width="5"/>
+    <path d="M26 30h62l-7 70c0 6-48 6-48 0z" fill="#D08A4E"/><path d="M26 30h62l-2 20c-10 6-18-4-28 1s-20 4-30-1z" fill="#FFF3DC"/><path d="M28 30c-4-10 8-16 14-10 4-10 20-10 24 0 8-6 24-1 20 10z" fill="#FFF3DC"/><path d="M40 60l3 32" fill="none" stroke="#F0CB8B" stroke-width="5"/>
+  </symbol>
+</svg>
+
+<header class="wrap top">
+  <a class="brand" href="./">Mak's Buku</a>
+  <nav aria-label="Sections">
+    <a href="#problem">Problem</a>
+    <a href="#opportunity">Opportunity</a>
+    <a href="#solution">Solution</a>
+    <a href="#architecture">Architecture</a>
+    <a href="#stack">Tech stack</a>
+    <a href="#impact">Impact</a>
+    <a href="#get">Get the app</a>
+    <button class="quiet" id="still" type="button" aria-pressed="false">Pause motion</button>
+  </nav>
+</header>
+
+<main>
+  <section class="wrap hero">
+    <div>
+      <h1>Snap her notebook. Hear her voice.</h1>
+      <p class="zh-line" lang="zh-Hans"><span>拍下她的食谱，</span><span>听见她的声音。</span></p>
+      <p class="lead">Mum writes “soy sauce <span lang="zh-Hans">少许</span>”, just a little. How much is a little? Mak's Buku is an Android app that reads her page, asks her in the languages she mixes every day, and answers out loud while she cooks.</p>
+      <div class="actions">
+        <a class="btn" href="#get">Get the Android app</a>
+        <a href="./app/">Try the browser prototype</a>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="float f1" aria-hidden="true"><svg class="dish" viewBox="0 0 120 120"><use href="#steam3"/><use href="#dimsum"/></svg></div>
+      <div class="float f2" aria-hidden="true"><svg class="dish" viewBox="0 0 120 120"><use href="#satay"/></svg></div>
+      <div class="float f3" aria-hidden="true"><svg class="dish" viewBox="0 0 120 120"><use href="#roti"/></svg></div>
+      <div class="book" id="book">
+        <div class="ln title"><span lang="zh-Hans">姜葱蒸鸡</span> Steamed Chicken</div>
+        <ul>
+          <li class="ln"><span lang="zh-Hans">鸡 1 只</span></li>
+          <li class="ln">ginger 5 <span lang="zh-Hans">片</span></li>
+          <li class="ln">soy sauce <span class="vague" lang="zh-Hans">少许</span><span class="fixed" lang="zh-Hans">两汤匙</span></li>
+          <li class="ln"><span lang="zh-Hans">大火</span> steam 20 <span lang="zh-Hans">分钟</span></li>
+        </ul>
+        <div class="talk">
+          <div class="say" id="q"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span lang="zh-Hans">妈，soy sauce 要放几汤匙？</span></div>
+          <div class="say mum" id="a"><span lang="zh-Hans">我放两汤匙 soy sauce 就够了。</span><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
+        </div>
+      </div>
+      <div class="caption">
+        <button class="btn" id="play" type="button">Play with sound</button>
+        <span>A sample page. Both voices are made by ILMU.</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="band band-white" id="problem">
+    <svg class="dish edge" style="right:3vw;top:-3.5rem" viewBox="0 0 120 120" aria-hidden="true"><use href="#ketupat"/></svg>
+    <div class="wrap">
+      <h2>The recipe is written down. The important part isn't.</h2>
+      <p class="lead">Many Malaysian mothers keep the family's cooking in a worn exercise book. The pages have no index, the ink fades, and the real measurements live in her hands.</p>
+      <table class="gaps">
+        <thead><tr><th scope="col">What the page says</th><th scope="col">What her children need to know</th></tr></thead>
+        <tbody>
+          <tr><td>soy sauce <span lang="zh-Hans">少许</span></td><td>“A little.” One spoon, or three?</td></tr>
+          <tr><td lang="ms">santan agak-agak</td><td>“Roughly, by feel.” How many cups of coconut milk?</td></tr>
+          <tr><td><span lang="zh-Hans">大火</span> steam <span lang="zh-Hans">到熟</span></td><td>“High heat until cooked.” Ten minutes, or half an hour?</td></tr>
+        </tbody>
+      </table>
+      <p class="lead">At the stove, with wet and oily hands, even she struggles to find the right page. If nobody asks her in time, the answers go with her.</p>
+    </div>
+  </section>
+
+  <section class="band" id="opportunity">
+    <div class="wrap">
+      <div class="table">
+        <div class="susan" id="susan" aria-hidden="true">
+          <div class="disc"></div>
+          <div class="seat" style="--a:-40deg"><svg class="dish"><use href="#dimsum"/></svg></div>
+          <div class="seat" style="--a:0deg"><svg class="dish"><use href="#noodles"/></svg></div>
+          <div class="seat" style="--a:40deg"><svg class="dish"><use href="#chickenrice"/></svg></div>
+          <div class="seat" style="--a:80deg"><svg class="dish"><use href="#satay"/></svg></div>
+          <div class="seat" style="--a:120deg"><svg class="dish"><use href="#nasilemak"/></svg></div>
+          <div class="seat" style="--a:160deg"><svg class="dish"><use href="#ketupat"/></svg></div>
+          <div class="seat" style="--a:200deg"><svg class="dish"><use href="#roti"/></svg></div>
+          <div class="seat" style="--a:240deg"><svg class="dish"><use href="#thosai"/></svg></div>
+          <div class="seat" style="--a:280deg"><svg class="dish"><use href="#tehtarik"/></svg></div>
+          <div class="hub" id="hub">少许</div>
+        </div>
+        <div>
+          <h2>One table, many kitchens</h2>
+          <p class="lead">Every Malaysian kitchen cooks differently, and every one has a word for “just enough”. Turn the table.</p>
+          <div class="picks" role="group" aria-label="Choose a cuisine">
+            <button class="pick" type="button" data-k="0" aria-pressed="true">Chinese</button>
+            <button class="pick" type="button" data-k="1" aria-pressed="false">Malay</button>
+            <button class="pick" type="button" data-k="2" aria-pressed="false">Indian</button>
+          </div>
+          <p class="about" id="about" aria-live="polite">Dim sum, wantan mee and chicken rice. Her book says <strong lang="zh-Hans">少许</strong> (shǎoxǔ), “a little”.</p>
+        </div>
+      </div>
+      <div class="reasons">
+        <div><h3>Mum is the only copy</h3><p>Recipes pass down through a notebook, a phone call or a guess. There is no one place to keep them, whatever the cuisine.</p></div>
+        <div><h3>Families live apart</h3><p>Children move away to study and work. They cook from their phones and can't stand beside her to watch.</p></div>
+        <div><h3>AI now speaks like us</h3><p>ILMU, built in Malaysia by YTL AI Labs, handles Mandarin, English and Malay, even mixed in one sentence.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band band-white" id="solution">
+    <svg class="dish edge" style="left:2vw;top:-3.5rem" viewBox="0 0 120 120" aria-hidden="true"><use href="#tehtarik"/></svg>
+    <div class="wrap">
+      <h2>One place to collect, complete and cook from</h2>
+      <p class="lead">The app has two tabs, large text in English and Chinese, and no sign-up. She can use her voice instead of the keyboard.</p>
+      <ol class="steps">
+        <li>
+          <svg viewBox="0 0 240 150" aria-hidden="true" stroke="#182232" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+            <rect x="62" y="14" width="116" height="126" rx="6" fill="#fff"/><path d="M84 14v126" stroke="#D9534F"/><path d="M96 40h62M96 62h44M96 84h56M96 106h36" stroke="#23408E" fill="none"/>
+            <g class="sweep"><rect x="54" y="20" width="132" height="16" rx="4" fill="#FBBF24" fill-opacity=".75"/></g><path d="M44 30V4h28M196 30V4h-28M44 122v26h28M196 122v26h-28" fill="none" stroke-width="5"/>
+          </svg>
+          <h3>1. Snap a page</h3><p>The app reads the handwriting and sorts it into ingredients and steps. It keeps her own words and never translates them.</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 240 150" aria-hidden="true" stroke="#182232" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+            <circle class="ring" cx="120" cy="78" r="42" fill="none"/><circle class="ring b" cx="120" cy="78" r="42" fill="none"/><circle cx="120" cy="78" r="42" fill="#fff"/>
+            <rect x="108" y="50" width="24" height="38" rx="12" fill="#D9534F"/><path d="M98 76c0 30 44 30 44 0M120 99v10M108 109h24" fill="none"/>
+          </svg>
+          <h3>2. Ask Mum</h3><p>It finds up to three vague spots and asks about them in the page's language. She answers by voice, and the amount is marked as confirmed by her.</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 240 150" aria-hidden="true" stroke="#182232" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M178 84l46-20" stroke-width="12"/><path d="M178 84l46-20" stroke="#D9A35B" stroke-width="6"/>
+            <g class="toss"><circle cx="92" cy="72" r="10" fill="#A8DE9A"/><path d="M86 72h12"/></g><g class="toss b"><rect x="110" y="60" width="20" height="16" rx="5" fill="#F6C98F"/></g><g class="toss c"><path d="M140 74l10-16 10 16z" fill="#D9534F"/></g>
+            <path d="M50 80h140c0 32-30 48-70 48s-70-16-70-48z" fill="#46566A"/><path d="M88 146q-6-8 2-14M120 148q-8-8 0-16M152 146q6-8-2-14" stroke="#D9534F" fill="none" stroke-width="5"/>
+          </svg>
+          <h3>3. Cook and ask</h3><p>At the stove she taps the mic, asks “<span lang="zh-Hans">这个鸡要 steam 多久？</span>” and hears a short answer from her own recipe.</p>
+        </li>
+      </ol>
+      <div class="actions"><a class="btn" href="./app/">Try the browser prototype</a><span>Uses sample recipes. Nothing is saved.</span></div>
+    </div>
+  </section>
+
+  <section class="band" id="architecture">
+    <div class="wrap">
+      <h2>System architecture</h2>
+      <p class="lead">The phone stays simple. Reading, listening and speaking happen on the server, which calls four ILMU models. Choose a job and follow it through.</p>
+      <div class="flows" role="group" aria-label="Choose a job to follow">
+        <button class="pick" type="button" data-f="scan" aria-pressed="true">Scan a page</button>
+        <button class="pick" type="button" data-f="answer" aria-pressed="false">Mum answers</button>
+        <button class="pick" type="button" data-f="ask" aria-pressed="false">Mum asks</button>
+      </div>
+      <div class="map" id="map">
+        <svg class="wires" aria-hidden="true"><g id="edges"></g><g class="packet" id="packet"><circle r="11"/></g></svg>
+        <div class="node phone" data-n="phone"><h3>Android app</h3><p>Camera, microphone and speaker</p></div>
+        <div class="node api" data-n="api">
+          <h3>API on Google Cloud Run</h3><p>FastAPI receives the request. LangGraph runs a scan as three steps:</p>
+          <ol class="pipe"><li>Read the page</li><li>Sort it into a recipe</li><li>Look for vague amounts</li></ol>
+        </div>
+        <div class="models">
+          <div class="node" data-n="vision"><h3>ILMU Vision</h3><p>Reads handwriting</p></div>
+          <div class="node" data-n="chat"><h3>ILMU chat</h3><p>Sorts, questions and answers</p></div>
+          <div class="node" data-n="asr"><h3>ILMU speech-to-text</h3><p>Hears mixed languages</p></div>
+          <div class="node" data-n="tts"><h3>ILMU text-to-speech</h3><p>Says the reply</p></div>
+        </div>
+        <div class="stores">
+          <div class="node" data-n="db"><h3>Firestore</h3><p>Recipes, and who confirmed what</p></div>
+          <div class="node" data-n="bucket"><h3>Cloud Storage</h3><p>Page photos, location removed</p></div>
+        </div>
+      </div>
+      <ol class="story" id="story"></ol>
+
+      <div class="trace">
+        <h2>Follow one line of the page</h2>
+        <ol class="track">
+          <li><div class="cell hand"><span>soy sauce <span lang="zh-Hans">少许</span></span></div><p>ILMU Vision reads the line exactly as she wrote it.</p></li>
+          <li><div class="cell"><span>name: <strong>soy sauce</strong></span><span>quantity: <strong lang="zh-Hans">少许</strong></span><span>source: <strong>handwritten</strong></span></div><p>ILMU sorts it into fields, without inventing a number.</p></li>
+          <li><div class="cell ask"><span lang="zh-Hans">妈，soy sauce 要放几汤匙？</span></div><p>The amount is vague, so the app writes a question for her.</p></li>
+          <li><div class="cell ok"><b lang="zh-Hans">两汤匙</b><span>source: <strong>confirmed by voice</strong></span></div><p>Her answer replaces that one field. The original page is kept beside it.</p></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="band band-white" id="stack">
+    <svg class="dish edge" style="right:3vw;top:-3.5rem" viewBox="0 0 120 120" aria-hidden="true"><use href="#noodles"/></svg>
+    <div class="wrap">
+      <h2>The tech stack, packed like a tiffin</h2>
+      <p class="lead">Each tier does one job and rests on the one below.</p>
+      <div class="tiffin" id="tiffin">
+        <div class="handle" aria-hidden="true"></div>
+        <dl class="tiers">
+          <div class="tier" style="--i:1;--c:var(--butter)"><dt>App</dt><dd>React Native with Expo and TypeScript, built locally as an Android APK</dd></div>
+          <div class="tier" style="--i:2;--c:#BFE3F7"><dt>API</dt><dd>Python and FastAPI, with LangGraph running the scan steps</dd></div>
+          <div class="tier" style="--i:3;--c:var(--lavender)"><dt>AI</dt><dd>Reads with <code>ilmu-vision-v1.3</code>, thinks with <code>ilmu-v3.1</code>, hears with <code>ilmu-asr-v4.2</code> and speaks with <code>ilmu-tts-v2.1</code></dd></div>
+          <div class="tier" style="--i:4;--c:var(--mint)"><dt>Data</dt><dd>Firestore for recipes, and a private Cloud Storage bucket for page photos</dd></div>
+          <div class="tier" style="--i:5;--c:var(--marigold)"><dt>Hosting</dt><dd>Google Cloud Run in Singapore, and GitHub Pages for this page</dd></div>
+        </dl>
+      </div>
+      <dl class="specs">
+        <div><dt>Languages</dt><dd>Mandarin, English, Malay and mixed</dd></div>
+        <div><dt>Questions per page</dt><dd>Up to 3</dd></div>
+        <div><dt>Page photo</dt><dd>Up to 8 MB, resized to 2,000 px</dd></div>
+        <div><dt>Voice recording</dt><dd>Up to 10 MB</dd></div>
+      </dl>
+      <p class="note">Built with ILMUcode, with Claude Code for setup, review, language support, this page and deployment.</p>
+    </div>
+  </section>
+
+  <section class="band" id="impact">
+    <div class="wrap split">
+      <div><h2>What we want to change</h2><svg class="dish" style="width:11rem;height:11rem;margin-top:2rem" viewBox="0 0 120 120" aria-hidden="true"><use href="#nasilemak"/></svg></div>
+      <div class="prose">
+        <h3>For Mum</h3>
+        <p>She gets an answer by asking, in her own mix of languages, without washing her hands or hunting for a page.</p>
+        <h3>For her children</h3>
+        <p>They can cook her dish with amounts she confirmed herself, and look at her original handwriting beside it.</p>
+        <h3>For Malaysian food</h3>
+        <p>Small family variations that never reach a cookbook are kept, in the cook's own words.</p>
+        <h3>Where it stands</h3>
+        <p>So far we have tested it with sample pages and computer-made speech. Real handwriting and real kitchens come next, then private family collections, search by cuisine, sharing to WhatsApp and Tamil.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band get" id="get">
+    <div class="wrap">
+      <div>
+        <h2>Put it on Mum's phone</h2>
+        <ol>
+          <li>Scan the code with an Android phone, or tap the download button if you're already on one.</li>
+          <li>Open the downloaded file. If Android asks, allow your browser to install apps.</li>
+          <li>Open Mak's Buku and scan your first page.</li>
+        </ol>
+        <div class="actions"><a class="btn" href="https://github.com/nathanyap17/maks-buku/releases/latest/download/maks-buku.apk">Download the APK (30 MB)</a><a href="./app/">Not on Android? Try the prototype</a></div>
+        <p class="note"><strong>Before you scan:</strong> in this version, everyone who uses the app can see every recipe. Only scan pages you're happy to share, with no phone numbers or addresses.</p>
+      </div>
+      <div class="qr"><img src="qr.svg" width="272" height="272" alt="QR code that downloads the Mak's Buku Android app">Scan to download for Android</div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>“Mak” is Malay for mother. Call her <span lang="zh-Hans">妈</span>, Mak or Amma: the book is hers.</p>
+    <p>Built with ILMUcode for the ILMUcode: Jom Bina Hackathon, by Nathan Yap Jia De. <a href="https://github.com/nathanyap17/maks-buku">See the source on GitHub</a></p>
+  </div>
+</footer>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const still = () => calm.matches || document.documentElement.classList.contains('still');
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const once = (el, threshold, fn) => new IntersectionObserver((seen, o) => { if (seen.some((s) => s.isIntersecting)) { o.disconnect(); fn(); } }, { threshold }).observe(el);
+
+$('still').addEventListener('click', () => {
+  const on = document.documentElement.classList.toggle('still');
+  $('still').setAttribute('aria-pressed', on);
+  if (on) { heroRun++; flowRun++; showHero(); restFlow(); }
+});
+
+/* Hero: the page is written, the child asks, Mum answers, the amount is fixed. */
+const book = $('book'), q = $('q'), a = $('a');
+let heroRun = 0, clip = null;
+function showHero() { clip?.pause(); book.classList.remove('playing', 'done'); q.classList.remove('speaking'); a.classList.remove('speaking'); }
+async function speak(el, file, sound, ms) {
+  el.classList.add('on', 'speaking');
+  if (sound) {
+    clip = new Audio(file);
+    await new Promise((r) => { clip.onended = clip.onerror = clip.onpause = r; clip.play().catch(r); });
+  } else await wait(ms);
+  el.classList.remove('speaking');
+}
+async function playHero(sound) {
+  const run = ++heroRun, stale = () => run !== heroRun;
+  showHero();
+  const lines = [...book.querySelectorAll('.ln')];
+  if (!still()) {
+    [...lines, q, a].forEach((el) => el.classList.remove('on'));
+    book.classList.add('playing');
+    void book.offsetWidth;
+    await wait(250);
+    for (const l of lines) { if (stale()) return; l.classList.add('on'); await wait(430); }
+    await wait(300);
+  }
+  if (stale()) return;
+  await speak(q, 'question.mp3', sound, 1700);
+  await wait(250);
+  if (stale()) return;
+  await speak(a, 'answer.mp3', sound, 1700);
+  if (stale()) return;
+  book.classList.add('done');
+}
+$('play').addEventListener('click', () => playHero(true));
+if (!still()) playHero(false);
+
+/* Lazy Susan */
+const KITCHENS = [
+  ['少许', 'Dim sum, wantan mee and chicken rice. Her book says <strong lang="zh-Hans">少许</strong> (shǎoxǔ), “a little”.'],
+  ['agak-agak', 'Satay, nasi lemak and ketupat. Her book says <strong lang="ms">agak-agak</strong>, “roughly, by feel”.'],
+  ['konjam', 'Roti canai, thosai and teh tarik. In a Tamil kitchen it is <strong lang="ta-Latn">konjam</strong>, “a little”.'],
+];
+const susan = $('susan'), seats = [...susan.querySelectorAll('.seat')];
+let angle = 0;
+function turn(k, laps = 0) {
+  const goal = -120 * k, delta = ((goal - angle) % 360 - 360) % 360;
+  angle += delta - 360 * laps;
+  susan.style.setProperty('--spin', angle + 'deg');
+  seats.forEach((s, i) => s.classList.toggle('near', Math.floor(i / 3) === k));
+  $('hub').textContent = KITCHENS[k][0];
+}
+document.querySelectorAll('[data-k]').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('[data-k]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+  turn(+b.dataset.k);
+  $('about').innerHTML = KITCHENS[+b.dataset.k][1];
+}));
+turn(0);
+once(susan, 0.4, () => { if (!still() && document.querySelector('[data-k="0"]').getAttribute('aria-pressed') === 'true') turn(0, 1); });
+
+/* Architecture map: wires are measured from the boxes, so they fit any width. */
+const map = $('map'), edges = $('edges'), packet = $('packet');
+const node = (n) => map.querySelector(`[data-n="${n}"]`);
+const LINKS = ['phone', 'vision', 'chat', 'asr', 'tts', 'db', 'bucket'];
+const FLOWS = {
+  scan: [['phone', 1, 'The phone sends the page photo.'], ['vision', 0, 'ILMU Vision copies out the handwriting.'], ['chat', 0, 'ILMU sorts it into a recipe, then writes up to three questions.'], ['bucket', 0, 'The photo is saved without location data.'], ['db', 0, 'The recipe is saved.'], ['phone', 0, 'The recipe and questions appear on the phone.']],
+  answer: [['phone', 1, 'The phone sends her recorded answer.'], ['asr', 0, 'ILMU turns her speech into text.'], ['chat', 0, 'ILMU picks out just the amount, in her words.'], ['db', 0, 'Only that one field is updated and marked as hers.'], ['phone', 0, 'The recipe on the phone is now complete.']],
+  ask: [['phone', 1, 'The phone sends her question.'], ['db', 0, 'The API gets the saved recipes.'], ['asr', 0, 'ILMU turns her speech into text.'], ['chat', 0, 'ILMU answers from those recipes only, in her language.'], ['tts', 0, 'ILMU says the answer.'], ['phone', 0, 'She hears it at the stove.']],
+};
+function wire() {
+  const box = (n) => { const e = node(n); let x = 0, y = 0, p = e; while (p && p !== map) { x += p.offsetLeft; y += p.offsetTop; p = p.offsetParent; } return { l: x, t: y, r: x + e.offsetWidth, b: y + e.offsetHeight, cx: x + e.offsetWidth / 2, cy: y + e.offsetHeight / 2 }; };
+  const api = box('api'), tall = getComputedStyle(map).gridTemplateColumns.split(' ').length === 1;
+  edges.innerHTML = LINKS.map((n) => {
+    const b = box(n);
+    let d;
+    if (n === 'phone') d = tall ? `M${b.l + 24} ${api.t}V${b.b}` : `M${api.l} ${b.cy}H${b.r}`;
+    else if (tall) d = `M${api.l + 24} ${api.b}V${b.cy - 12}q0 12 12 12H${b.l}`;
+    else if (n === 'db' || n === 'bucket') d = `M${b.cx} ${api.b}V${b.t}`;
+    else { const y = Math.min(b.cy, api.b - 24), x = (api.r + b.l) / 2; d = y === b.cy ? `M${api.r} ${y}H${b.l}` : `M${api.r} ${y}H${x}V${b.cy}H${b.l}`; }
+    return `<path data-e="${n}" d="${d}"/>`;
+  }).join('');
+}
+let flowRun = 0, flow = 'scan';
+function restFlow() {
+  map.querySelectorAll('.hot').forEach((n) => n.classList.remove('hot'));
+  edges.querySelectorAll('.live').forEach((n) => n.classList.remove('live'));
+  packet.style.opacity = 0;
+  [...$('story').children].forEach((li) => li.classList.add('on'));
+}
+function tell() { $('story').innerHTML = FLOWS[flow].map(([, , text]) => `<li class="on">${text}</li>`).join(''); }
+function travel(name, inward, run) {
+  return new Promise((done) => {
+    const path = edges.querySelector(`[data-e="${name}"]`), length = path.getTotalLength(), start = performance.now(), ms = 650;
+    path.classList.add('live');
+    packet.style.opacity = 1;
+    requestAnimationFrame(function step(now) {
+      if (run !== flowRun) return done();
+      const t = Math.min(1, Math.max(0, (now - start) / ms)), e = t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
+      const p = path.getPointAtLength(length * (inward ? 1 - e : e));
+      packet.setAttribute('transform', `translate(${p.x} ${p.y})`);
+      t < 1 ? requestAnimationFrame(step) : done();
+    });
+  });
+}
+async function playFlow() {
+  const run = ++flowRun;
+  tell();
+  restFlow();
+  if (still()) return;
+  const items = [...$('story').children];
+  items.forEach((li) => li.classList.remove('on'));
+  for (const [i, [name, inward]] of FLOWS[flow].entries()) {
+    map.querySelectorAll('.hot').forEach((n) => n.classList.remove('hot'));
+    edges.querySelectorAll('.live').forEach((n) => n.classList.remove('live'));
+    items[i].classList.add('on');
+    if (inward) { node(name).classList.add('hot'); await wait(350); }
+    if (run !== flowRun) return;
+    await travel(name, inward, run);
+    if (run !== flowRun) return;
+    node(name).classList.toggle('hot', !inward);
+    if (inward) node('api').classList.add('hot');
+    await wait(800);
+    if (run !== flowRun) return;
+    const last = i === FLOWS[flow].length - 1;
+    if (!inward && !last) { await travel(name, 1, run); if (run !== flowRun) return; }
+  }
+  await wait(600);
+  if (run === flowRun) restFlow();
+}
+document.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('[data-f]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+  flow = b.dataset.f;
+  playFlow();
+}));
+tell();
+wire();
+new ResizeObserver(wire).observe(map);
+document.fonts?.ready.then(wire);
+once(map, 0.35, playFlow);
+
+/* Tiffin: the tiers drop into the carrier. */
+if (!still()) { $('tiffin').classList.add('wait'); once($('tiffin'), 0.25, () => $('tiffin').classList.remove('wait')); }
+</script>
+</body>
+</html>

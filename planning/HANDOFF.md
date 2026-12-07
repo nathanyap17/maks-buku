@@ -180,5 +180,16 @@ M. Bump `android.versionCode` in app.json for every APK given to someone.
 - **App:** text is in `src/strings.ts` (English + Chinese), animations in `src/motion.tsx`. J, K, L and M are done and were checked in the emulator against a local backend.
 - **Landing page:** new hero, food icons, lazy Susan, animated architecture map, tiffin tech stack. `landing/*.mp3` are ILMU voices.
 - **Build trap:** Gradle reused an old bundle after the API address changed. See Stage 4 in `PLAN.md`.
-- The live API still runs the old Malay prompts until CC deploys.
-- Yours next: Stage 2b items 2 (search and cuisine filter) and 3 (share).
+- Published 7 Dec: API revision 00002, release v1.0.0 (versionCode 2), landing page and `/app/`. Live checks passed. Next APK: versionCode 3.
+
+## 2026-12-07 23:35 | App 1.1.0, written by CC (Nathan's request) | NOT PUBLISHED
+Done:
+- **Layout:** five tabs (Recipes, Ask, Scan, Ideas, Friends), search and cuisine filter, one drawing per dish.
+- **Ideas:** live web search, comparison with her recipe, preview of chosen changes, saved beside the original. Links the search did not return are dropped, and so are amounts that neither the website nor her recipe gives.
+- **Editing:** every part of a recipe, at any time. **Sharing:** card as link or picture. **Friends:** join by code or link. **Settings:** language, sounds, volume, vibration, spoken answers, screen on, kitchen name.
+- `CookAsk.tsx` is gone. Re-read `mobile/src/` before editing.
+Checks run and results: pytest 41 passed, `tsc` clean. Android 14 emulator against a local API with real ILMU calls: gallery scan, typed question, web search, reorder, share sheet (link and picture), opening shared and invite links, keyboard, sounds. Browser: edit and save, adapt and save, prototype.
+Not done / known issues:
+- Not tested: a real phone, real speech in the new screens, camera capture, the new Firestore queries, the arm64 APK itself.
+- A book is tied to its phone. There is no way to move it yet.
+- Publish order: API, then set `kitchen_id: ""` on recipes saved by the old app (the new query skips recipes without the field), then the APK and the site.

@@ -53,8 +53,8 @@ Strategy: **core loop first**. A working scan → clarify → ask → vault beat
 Approved by Nathan on 7 Dec. Log one handoff entry when done.
 
 1. **Labels.** Done by CC on 7 Dec: the real user is Nathan's mother, who speaks Mandarin and English, so all app text is English with Simplified Chinese in `mobile/src/strings.ts`. This replaces the Bahasa Melayu plan.
-2. **Explore: search and cuisine filter** on the recipe list. Filter on the phone over title, tags and ingredient names; no new endpoint. The structure prompt already puts one cuisine first in `tags`: `Chinese`, `Malay`, `Indian`, `Nyonya`, `Sabah`, `Sarawak`, `Other`. Show those as filter chips with Chinese labels. No data model change.
-3. **Share a recipe.** A button on recipe detail that opens the Android share sheet (React Native `Share`) with the recipe as readable text: title, ingredients, steps, then the landing page link. The receiver can read it in WhatsApp without installing anything.
+2. **Explore: search and cuisine filter.** Done by CC on 7 Dec. Filter on the phone over title, tags and ingredient names; no new endpoint. The structure prompt already puts one cuisine first in `tags`: `Chinese`, `Malay`, `Indian`, `Nyonya`, `Sabah`, `Sarawak`, `Other`. Show those as filter chips with Chinese labels. No data model change.
+3. **Share a recipe.** Done by CC on 7 Dec, as a card with a public link or a picture. First idea: a button on recipe detail that opens the Android share sheet (React Native `Share`) with the recipe as readable text: title, ingredients, steps, then the landing page link. The receiver can read it in WhatsApp without installing anything.
 4. **Landing page.** Done by CC on 7 Dec at Nathan's request (`landing/`), with a hardcoded prototype at `/app/`. Do not rebuild it. New app features should keep working in the prototype (`mobile/src/demo.ts`).
 
 **Done when:** `tsc` and pytest pass; on the phone, search and a cuisine chip narrow the list and a recipe can be shared to WhatsApp.
@@ -63,13 +63,13 @@ Approved by Nathan on 7 Dec. Log one handoff entry when done.
 
 - [x] API on Cloud Run: https://maks-buku-api-253345532556.asia-southeast1.run.app
 - [x] GitHub Pages enabled
-- [ ] Publish the APK as a GitHub Release, then the landing page (root) and the hardcoded prototype (`/app/`), built by `scripts/build-web.ps1`
+- [x] Publish the APK as a GitHub Release, then the landing page (root) and the hardcoded prototype (`/app/`), built by `scripts/build-web.ps1`
 
 ## Stage 4: APK (ILMUcode builds, CC publishes). TOP PRIORITY
 
 First fix item E (Android uploads, see `HANDOFF.md`); without it scan and voice fail in the APK.
 `npx expo prebuild --platform android`, then `gradlew assembleRelease` with `EXPO_PUBLIC_API_URL=https://maks-buku-api-253345532556.asia-southeast1.run.app` set in the same shell. Without it the APK calls `localhost` and nothing works. **Gradle does not notice a changed address or flag:** delete `%TEMP%\metro-cache` and run `gradlew :app:createBundleReleaseJsAndAssets --rerun :app:assembleRelease`, then check the address is inside the bundle.
-Smoke build on 7 Dec succeeded in place (empty app, arm64 only, `-PreactNativeArchitectures=arm64-v8a`, about 3 min). If adding libraries causes Windows path-length errors: copy `mobile/` to `C:\mb` and build there. CC attaches it to a GitHub Release as `maks-buku.apk`.
+Smoke build on 7 Dec succeeded in place (empty app, arm64 only, `-PreactNativeArchitectures=arm64-v8a`, about 3 min). If adding libraries causes Windows path-length errors: map a short drive (`subst M: <repo>`) and build in `M:\mobile\android`. This is now needed. Close the emulator first: the compiler runs out of memory beside it. CC attaches it to a GitHub Release as `maks-buku.apk`.
 **Done when:** on a real phone over mobile data: take a photo and scan it, answer a Quick Check by voice, ask by voice and hear the reply.
 
 ## Stage 5: Mak session (Nathan)

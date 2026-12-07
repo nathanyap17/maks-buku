@@ -55,7 +55,7 @@ def fake_ilmu(monkeypatch, audit_questions=None):
         calls["asr"].append(filename)
         return "dua cawan santan"
 
-    def tts(text, language="ms"):
+    def tts(text, language="auto"):
         calls["tts"].append(text)
         return b"FAKEMP3"
 
@@ -372,3 +372,29 @@ def test_fix9_clarify_rejects_answered(client, monkeypatch):
     assert ok.status_code == 200
     again = client.post(f"/api/recipes/{recipe['id']}/clarify", data={"question_id": qid, "text": "two"})
     assert again.status_code == 400
+
+
+def test_speech_calls_do_not_force_malay(monkeypatch):
+    """Mandarin-English speech must not be sent with a Malay language hint."""
+    sent = []
+
+    class Reply:
+        status_code = 200
+        content = b"MP3"
+
+        def json(self):
+            return {"text": "我放两汤匙 soy sauce"}
+
+    monkeypatch.setenv("ILMU_API_KEY", "test")
+    monkeypatch.setattr(ilmu.httpx, "post", lambda url, **kw: sent.append(kw) or Reply())
+    assert ilmu.transcribe_audio(b"x", "a.m4a") == "我放两汤匙 soy sauce"
+    assert ilmu.speak("蒸二十分钟") == b"MP3"
+    assert "language" not in sent[0]["data"]
+    assert sent[1]["json"]["language"] == "auto"
+
+
+def test_ask_with_silent_audio_asks_again(client, monkeypatch):
+    fake_ilmu(monkeypatch)
+    monkeypatch.setattr(ilmu, "transcribe_audio", lambda *a, **k: "")
+    res = client.post("/api/recipes/ask", files={"audio": ("q.m4a", b"x", "audio/mp4")})
+    assert res.status_code == 400

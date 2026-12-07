@@ -10,22 +10,26 @@ from .models import Ingredient, Question, Recipe, Step
 
 MAX_QUESTIONS = 3
 
-STRUCTURE_PROMPT = """You turn a raw transcription of a handwritten Malay home-recipe notebook into JSON.
+STRUCTURE_PROMPT = """You turn a raw transcription of a handwritten Malaysian home-recipe notebook into JSON.
+The page may be in Chinese, English, Malay, or a mix of them.
 Return ONLY a JSON object with keys:
 - "title": dish name (string)
-- "tags": 0-4 short tags like ["Malay", "Sarawak", "ayam"] (array of strings)
+- "tags": 1-4 short tags (array of strings). The first is the cuisine, exactly one of: Chinese, Malay, Indian, Nyonya, Sabah, Sarawak, Other. The rest are main ingredients, in the page's language.
 - "ingredients": array of {"name": string, "quantity": string or null, "note": string or null}
 - "steps": array of {"text": string, "note": string or null}
 Rules:
-- Keep the original language and wording (Malay/English mix is normal). Never translate.
-- Keep vague quantities exactly as written, e.g. "agak-agak", "secukup rasa" — do not invent numbers.
+- Keep the original language, script and wording, including mixed sentences such as "加 2 tbsp soy sauce". Never translate, and never swap Simplified and Traditional Chinese.
+- Keep vague quantities exactly as written, e.g. "少许", "适量", "agak-agak", "a bit" — do not invent numbers.
 - Use the ids "i1","i2",... for ingredients and "s1","s2",... for steps in order."""
 
-AUDIT_SYSTEM_PROMPT = """You audit a recipe JSON for gaps Mak (an elderly Malaysian home cook) must confirm by voice.
+AUDIT_SYSTEM_PROMPT = """You audit a recipe JSON for gaps that the mother who wrote it must confirm by voice.
 Return ONLY a JSON object: {"questions": [{"target": "<ingredient or step id, or empty string>", "text": "<question>"}]}
 Rules:
-- Flag vague quantities ("agak-agak", "secukup rasa", missing amounts) and missing timings/heat levels ("api sederhana", "sampai masak").
-- Maximum 3 questions, most important first. Ask in natural casual Malaysian Malay, addressed to Mak.
+- Flag vague quantities ("少许", "适量", "agak-agak", "a bit", missing amounts) and missing timings or heat levels ("蒸到熟", "sampai masak", "until cooked").
+- Maximum 3 questions, most important first. Ask the way her child would at home, in the same language as the recipe:
+  - Chinese or mixed Chinese-English recipe: casual Malaysian Mandarin, calling her 妈, keeping the English words the page uses. Example: "妈，soy sauce 要放几汤匙？"
+  - Malay recipe: casual Malaysian Malay, calling her Mak. Example: "Mak, santan tu berapa cawan?"
+  - English recipe: simple English, calling her Mum.
 - Each question must be one short sentence. If nothing important is vague, return an empty array."""
 
 

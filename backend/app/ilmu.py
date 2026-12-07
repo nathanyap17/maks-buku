@@ -91,8 +91,9 @@ def vision_transcribe(image_bytes: bytes, mime: str) -> str:
                         "type": "text",
                         "text": (
                             "Transcribe this handwritten recipe page exactly as written, "
-                            "line by line. Keep the original language and spellings "
-                            "(Malay/English mix is normal). Do not translate, fix, or "
+                            "line by line. Keep the original language, spellings "
+                            "and script (Chinese, English and Malay may be mixed in one "
+                            "line). Do not translate, fix, or "
                             "summarise. Output only the transcription text."
                         ),
                     },
@@ -110,14 +111,15 @@ def vision_transcribe(image_bytes: bytes, mime: str) -> str:
 
 
 def transcribe_audio(audio_bytes: bytes, filename: str, prompt: str = "") -> str:
-    """ilmu-asr-v4.2 speech-to-text via multipart upload."""
+    """ilmu-asr-v4.2 speech-to-text via multipart upload.
+    No language hint: families mix Mandarin, English and Malay in one sentence."""
     mime = mimetypes.guess_type(filename)[0] or "application/octet-stream"
     try:
         resp = httpx.post(
             f"{BASE_URL}/audio/transcriptions",
             headers=_headers(),
             files={"file": (filename, audio_bytes, mime)},
-            data={"model": MODELS["asr"], "language": "ms", "prompt": prompt},
+            data={"model": MODELS["asr"], "prompt": prompt},
             timeout=TIMEOUT,
         )
     except httpx.HTTPError:
@@ -127,7 +129,7 @@ def transcribe_audio(audio_bytes: bytes, filename: str, prompt: str = "") -> str
     return resp.json().get("text", "").strip()
 
 
-def speak(text: str, language: str = "ms") -> Optional[bytes]:
+def speak(text: str, language: str = "auto") -> Optional[bytes]:
     """ilmu-tts-v2.1 text-to-speech. Returns mp3 bytes, or None on failure (contract: don't fail the answer)."""
     try:
         resp = httpx.post(

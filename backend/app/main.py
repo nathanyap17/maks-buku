@@ -182,7 +182,7 @@ def clarify(
         else:
             transcript = text.strip()
         if not transcript:
-            raise HTTPException(400, "Could not hear an answer. Please try again.")
+            raise HTTPException(400, "Could not hear an answer. Please try again. 听不清楚，请再说一次。")
         patch_recipe_field(recipe, question, transcript)
     except ilmu.IlmuError as exc:
         raise ilmu_fail(exc)
@@ -198,8 +198,9 @@ def clarify(
     return {"transcript": transcript, "recipe": recipe.model_dump()}
 
 
-EXTRACT_SYSTEM = """You extract one recipe field value from a spoken answer by Mak (an elderly Malaysian home cook).
-Return ONLY a JSON object: {"value": "<the concrete value for the asked field, in Mak's own words, kept short>"}
+EXTRACT_SYSTEM = """You extract one recipe field value from a mother's spoken answer. She may mix Mandarin, English and Malay.
+Return ONLY a JSON object: {"value": "<the concrete value for the asked field, in her own words and language, kept short>"}
+Never translate. Example: "我放两汤匙 soy sauce 就够了" gives {"value": "两汤匙"}.
 If the spoken answer does not contain the value, use the spoken answer text itself."""
 
 
@@ -273,16 +274,24 @@ def ask(
             transcript = ilmu.transcribe_audio(audio_bytes, filename, prompt=context[:500])
         else:
             transcript = text.strip()
+        if not transcript:
+            raise HTTPException(400, "Could not hear a question. Please try again. 听不清楚，请再说一次。")
         answer = ilmu.chat(
             "You answer cooking questions for a Malaysian family, using ONLY the recipes below. "
-            "If the answer is not in the recipes, say you don't know and suggest asking Mak. "
-            "Reply in the same language as the question, 1-2 short sentences, no lists.\n\n"
+            "If the answer is not in the recipes, say you don't know and suggest asking Mum. "
+            "Reply the way the question was asked: Mandarin for Mandarin, English for English, Malay for Malay, "
+            "and the same natural mix if it was mixed. The question comes from speech recognition, so a word "
+            "may be misheard; match it to the closest word in the recipes. "
+            "The reply is read aloud: 1-2 short sentences, no lists, no brackets, no emoji, "
+            "and units in full (tablespoons, not tbsp).\n\n"
             f"Recipes:\n{context}",
             transcript,
         )
         speech = ilmu.speak(answer)
     except ilmu.IlmuError as exc:
         raise ilmu_fail(exc)
+    except HTTPException:
+        raise
     except Exception:
         raise HTTPException(502, "Could not answer that. Please try again.")
 

@@ -46,6 +46,7 @@ class Recipe(BaseModel):
     created_at: str = ""
     kitchen_id: str = ""  # "" = saved before kitchens existed; visible to everyone
     dish: str = ""  # drawing chosen by the family; "" = picked from the title
+    photo: str = ""  # "" = no picture of the dish; otherwise changes with every new picture
     from_name: str = ""  # whose kitchen this was copied from
     sources: list[str] = Field(default_factory=list)  # web pages an adapted version borrowed from
     share_id: str = ""  # "" = not shared
@@ -60,6 +61,8 @@ class Kitchen(BaseModel):
     id: str  # sha256 of the phone's secret key; the key itself is never stored
     name: str
     code: str
+    avatar: str = ""  # drawing used as profile picture; "" = the mum from the logo
+    photo: str = ""  # own profile picture, used instead of the drawing; changes with every new one
     friends: list[str] = Field(default_factory=list)
 
 
@@ -114,6 +117,10 @@ class ShareBody(BaseModel):
 
 class KitchenName(BaseModel):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
+
+
+class KitchenEdit(KitchenName):
+    avatar: Optional[Short] = None  # None = keep the profile picture as it is
 
 
 class FriendCode(BaseModel):

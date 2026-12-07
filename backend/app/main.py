@@ -1,7 +1,6 @@
 """Mak's Buku API. Endpoints per planning/API_CONTRACT.md."""
 
 import base64
-import io
 import json
 import os
 from datetime import datetime, timezone
@@ -12,15 +11,17 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
-from PIL import Image, ImageOps
 
 from . import ilmu
 from .graph import run_ingest
+from .images import read_image, send_image
 from .kitchen import Maybe, friend_names, view, visible_ids, visible_recipe
 from .kitchen import router as kitchen_routes
 from .limits import _post_times, check_rate  # noqa: F401 (tests reset _post_times)
+from .malay import in_malay
 from .models import AdaptBody, Question, Recipe
 from .scout import Lang, run_adapt, run_scout
+from .speech import listen
 from .store import get_store, new_id
 
 # override=True so backend/.env wins over inherited process env (a stale
@@ -28,10 +29,7 @@ from .store import get_store, new_id
 load_dotenv(Path(__file__).resolve().parents[1] / ".env", override=True)
 
 DEFAULT_ORIGINS = "http://localhost:8081,https://nathanyap17.github.io"
-IMAGE_TYPES = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
-IMAGE_MAX = 8 * 1024 * 1024
 AUDIO_MAX = 10 * 1024 * 1024
-LONG_SIDE = 2000
 
 app = FastAPI(title="Mak's Buku API")
 app.add_middleware(
@@ -44,30 +42,23 @@ app.add_middleware(
 app.include_router(kitchen_routes)
 
 
+def message(request: Request, text: str) -> dict:
+    """`detail` is always a plain message the app can show, in Malay if the app is."""
+    return {"detail": in_malay(text) if request.headers.get("x-lang") == "ms" else text}
+
+
 @app.exception_handler(RequestValidationError)
-def invalid_request(_request: Request, _exc: RequestValidationError) -> JSONResponse:
-    """Keep `detail` a plain message the app can show."""
-    return JSONResponse({"detail": "Something is empty or too long. Please check it. 有些内容是空的或太长，请检查。"}, 422)
+def invalid_request(request: Request, _exc: RequestValidationError) -> JSONResponse:
+    return JSONResponse(message(request, "Something is empty or too long. Please check it. 有些内容是空的或太长，请检查。"), 422)
+
+
+@app.exception_handler(HTTPException)
+def failed_request(request: Request, exc: HTTPException) -> JSONResponse:
+    return JSONResponse(message(request, str(exc.detail)), exc.status_code, headers=exc.headers)
 
 
 def ilmu_fail(exc: ilmu.IlmuError) -> HTTPException:
     return HTTPException(502, str(exc))
-
-
-def downscale(image_bytes: bytes) -> tuple[bytes, str]:
-    """Re-encode to JPEG at <=2000px on the long side, applying EXIF rotation.
-    Re-encoding also strips EXIF metadata (including GPS), so only clean pixels are stored and served."""
-    try:
-        img = Image.open(io.BytesIO(image_bytes))
-        img = ImageOps.exif_transpose(img)
-        img = img.convert("RGB")
-        if max(img.size) > LONG_SIDE:
-            img.thumbnail((LONG_SIDE, LONG_SIDE))
-        out = io.BytesIO()
-        img.save(out, "JPEG", quality=85)
-        return out.getvalue(), "image/jpeg"
-    except Exception:
-        raise HTTPException(400, "That file is not a readable image (jpeg/png/webp only).")
 
 
 @app.get("/health")
@@ -99,26 +90,15 @@ def get_recipe(recipe_id: str, kitchen: Maybe) -> dict:
 @app.get("/api/recipes/{recipe_id}/image")
 def get_recipe_image(recipe_id: str, kitchen: Maybe) -> Response:
     visible_recipe(recipe_id, kitchen)
-    image = get_store().get_image(recipe_id)
-    if image is None:
-        raise HTTPException(404, "No image stored for this recipe.")
-    data, media = image
-    return Response(content=data, media_type=media)
+    return send_image(recipe_id)
 
 
 @app.post("/api/recipes/scan")
 def scan_recipe(request: Request, kitchen: Maybe, image: UploadFile = File(...)) -> dict:
     check_rate(request)
-    if image.content_type not in IMAGE_TYPES:
-        raise HTTPException(400, "Please upload a jpeg, png or webp image.")
     # Plain def + sync read: blocking ILMU calls run in FastAPI's threadpool,
     # so one scan doesn't freeze other requests.
-    raw = image.file.read()
-    if len(raw) > IMAGE_MAX:
-        raise HTTPException(413, f"That image is too big (max {IMAGE_MAX // (1024 * 1024)} MB).")
-    if not raw:
-        raise HTTPException(400, "No image was uploaded.")
-    data, mime = downscale(raw)
+    data, mime = read_image(image)
     recipe_id = new_id()
     try:
         recipe = run_ingest(recipe_id, data, mime)
@@ -170,10 +150,9 @@ def clarify(
 
     audio_bytes, filename = read_audio(text, audio)
 
-    prompt = f"{recipe.title}. {question.text}"
     try:
         if audio_bytes is not None:
-            transcript = ilmu.transcribe_audio(audio_bytes, filename, prompt=prompt)
+            transcript = listen(audio_bytes, filename, f"Mum is answering: {question.text}\n{recipe_text(recipe)}")
         else:
             transcript = text.strip()
         if not transcript:
@@ -253,7 +232,7 @@ def ask(
 
     try:
         if audio_bytes is not None:
-            transcript = ilmu.transcribe_audio(audio_bytes, filename, prompt=context[:500])
+            transcript = listen(audio_bytes, filename, context)
         else:
             transcript = text.strip()
         if not transcript:
@@ -261,9 +240,13 @@ def ask(
         answer = ilmu.chat(
             "You answer cooking questions for a Malaysian family, using ONLY the recipes below. "
             "If the answer is not in the recipes, say you don't know and suggest asking Mum. "
+            "The family speaks the Malaysian way: Mandarin, Malay and English, alone or mixed in one sentence, "
+            "with particles like lah and ah. The same thing may have a name in each language: 鸡, ayam and chicken "
+            "are one ingredient, and so are 汤匙, sudu besar and tablespoon. "
             "Reply the way the question was asked: Mandarin for Mandarin, English for English, Malay for Malay, "
-            "and the same natural mix if it was mixed. The question comes from speech recognition, so a word "
-            "may be misheard; match it to the closest word in the recipes. "
+            "and the same natural mix if it was mixed. The question may come from speech recognition, so a word "
+            "may be misheard or spelled by sound; match it to the closest word in the recipes. If you still can't "
+            "tell which dish or what is being asked, say so and ask, instead of guessing. "
             "The reply is read aloud: 1-2 short sentences, no lists, no brackets, no emoji, "
             "and units in full (tablespoons, not tbsp).\n\n"
             f"Recipes:\n{context}",
@@ -305,7 +288,7 @@ def scout(
         wish = (text or "").strip()
         if audio is not None and not wish:
             data, filename = read_audio(None, audio)
-            wish = ilmu.transcribe_audio(data, filename, prompt=recipe.title if recipe else "")
+            wish = listen(data, filename, recipe_text(recipe) if recipe else "")
             if not wish:
                 raise HTTPException(400, "Could not hear that. Please try again. 听不清楚，请再说一次。")
         name = recipe.title if recipe else dish.strip() or wish

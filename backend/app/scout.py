@@ -19,9 +19,10 @@ from .models import Recipe, RecipeEdit
 
 MAX_VERSIONS = 3
 MAX_SEARCHES = 2
-Lang = Literal["both", "en", "zh"]
-# Digits, or a Chinese number with a kitchen unit.
-AMOUNT = re.compile(r"\d+(?:[./]\d+)?|[一二两三四五六七八九十半]+\s*(?:汤匙|茶匙|大匙|小匙|大勺|小勺|勺|匙|杯|碗|克|毫升|公斤|斤|分钟|小时|片|粒|根|条|颗|瓣)")
+Lang = Literal["both", "en", "zh", "ms"]
+# Digits, or a Chinese or Malay number with a kitchen unit.
+AMOUNT = re.compile(r"\d+(?:[./]\d+)?|[一二两三四五六七八九十半]+\s*(?:汤匙|茶匙|大匙|小匙|大勺|小勺|勺|匙|杯|碗|克|毫升|公斤|斤|分钟|小时|片|粒|根|条|颗|瓣)"
+    r"|\b(?:satu|dua|tiga|empat|lima|enam|tujuh|lapan|sembilan|sepuluh|setengah|separuh|suku)\s+(?:sudu|cawan|biji|ulas|batang|helai|ekor|keping|minit|jam|gram)\b")
 
 SEARCH_PROMPT = """You find published recipes for a home cook in Malaysia. Always use web search, at most twice. Search in the dish's own language, and in English too if that helps.
 Then return ONLY a JSON object: {"versions": [{"url": "<exact URL from the search results>", "title": "<dish name on that page>", "style": "<what makes this version different, one short sentence>", "facts": ["<ingredient with its amount, time, heat or technique stated on that page>"]}]}
@@ -50,6 +51,7 @@ Rules:
 LANGUAGE = {
     "en": "Write in simple English. Keep dish and ingredient names as the recipe writes them.",
     "zh": "Write in Simplified Chinese as spoken in Malaysia. Keep ingredient names as the recipe writes them.",
+    "ms": "Write in simple everyday Malay as spoken in Malaysia. Keep dish and ingredient names as the recipe writes them.",
     "both": "Write in the main language of her recipe and request (Simplified Chinese if they are mixed Chinese and English).",
 }
 

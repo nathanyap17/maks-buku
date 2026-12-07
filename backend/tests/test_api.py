@@ -133,7 +133,7 @@ def test_clarify_audio_uses_asr(client, monkeypatch):
     )
     assert resp.status_code == 200
     assert resp.json()["transcript"] == "dua cawan santan"
-    assert calls["asr"] == ["clip.m4a"]
+    assert calls["asr"] == ["clip.m4a"] * 2  # listens twice, see speech.py
 
 
 def test_clarify_bad_question_id_404(client, monkeypatch):

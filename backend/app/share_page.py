@@ -26,6 +26,7 @@ main{position:relative;max-width:34rem;margin:5rem auto 0;background:#fff;border
 .plate{position:absolute;top:-5rem;left:50%;width:10rem;height:10rem;margin-left:-5rem;border-radius:50%;background:var(--a);border:2px solid var(--ink);padding:1.25rem;animation:land .7s cubic-bezier(.3,1.5,.5,1) both}
 .night .plate{background:#CBC3FA}
 .plate svg{display:block;width:100%;height:100%;overflow:visible}
+.plate.pic{padding:0;overflow:hidden}.plate img{display:block;width:100%;height:100%;object-fit:cover}
 .steam path{fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;opacity:0;animation:steam 2.6s ease-in-out infinite}
 .steam path:nth-child(2){animation-delay:.7s}.steam path:nth-child(3){animation-delay:1.3s}
 h1{font-size:clamp(1.75rem,8vw,2.5rem);line-height:1.15;margin:0;text-align:center;text-wrap:balance;overflow-wrap:anywhere}
@@ -50,7 +51,8 @@ a{color:inherit}
 :focus-visible{outline:3px solid #23408E;outline-offset:3px}
 @keyframes land{from{transform:translateY(-60px) rotate(-25deg);opacity:0}}
 @keyframes steam{0%{opacity:0;transform:translateY(8px)}45%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important}.steam path{opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}.plate.pic{padding:0;overflow:hidden}.plate img{display:block;width:100%;height:100%;object-fit:cover}
+.steam path{opacity:1}}
 """
 
 
@@ -87,8 +89,9 @@ def recipe(r: Recipe, dish: str, kitchen: str, base: str) -> str:
     sources = ", ".join(
         f'<a href="{escape(u)}" rel="nofollow noopener noreferrer">{escape(urlsplit(u).hostname or u)}</a>' for u in r.sources
     )
+    picture = f'<div class="plate pic"><img src="/r/{r.share_id}/photo?v={r.photo}" alt=""></div>' if r.photo else _dish(dish)
     body = (
-        f"{_dish(dish)}<h1>{escape(r.title)}</h1>"
+        f"{picture}<h1>{escape(r.title)}</h1>"
         + (f'<p class="from">From {escape(kitchen)}</p>' if kitchen else "")
         + (f'<p class="msg">{escape(r.share_message)}</p>' if r.share_message else "")
         + f'<h2>Ingredients <span lang="zh-Hans">材料</span></h2><ul>{items}</ul><h2>Steps <span lang="zh-Hans">做法</span></h2><ol>{steps}</ol>'

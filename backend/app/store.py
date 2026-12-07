@@ -27,7 +27,7 @@ class Store(ABC):
     @abstractmethod
     def list_recipes(self, kitchen_ids: list[str]) -> list[Recipe]: ...  # newest first
     @abstractmethod
-    def delete_recipe(self, recipe_id: str) -> None: ...  # and its page photo
+    def delete_recipe(self, recipe_id: str) -> None: ...  # and its pictures
     @abstractmethod
     def find_shared(self, share_id: str) -> Optional[Recipe]: ...
     @abstractmethod
@@ -38,6 +38,8 @@ class Store(ABC):
     def find_kitchen(self, code: str) -> Optional[Kitchen]: ...
     @abstractmethod
     def save_image(self, recipe_id: str, image_bytes: bytes, ext: str) -> None: ...
+    @abstractmethod
+    def delete_image(self, recipe_id: str) -> None: ...
     @abstractmethod
     def get_image(self, recipe_id: str) -> Optional[tuple[bytes, str]]: ...  # (bytes, media_type)
 
@@ -93,6 +95,9 @@ class LocalStore(Store):
 
     def save_image(self, recipe_id: str, image_bytes: bytes, ext: str) -> None:
         (self.images_dir / f"{recipe_id}.{ext}").write_bytes(image_bytes)
+
+    def delete_image(self, recipe_id: str) -> None:
+        (self.images_dir / f"{recipe_id}.jpg").unlink(missing_ok=True)
 
     def get_image(self, recipe_id: str) -> Optional[tuple[bytes, str]]:
         for ext, media in (("jpg", "image/jpeg"), ("png", "image/png"), ("webp", "image/webp")):
@@ -162,6 +167,11 @@ class GcpStore(Store):
         self.bucket.blob(f"scans/{recipe_id}.{ext}").upload_from_string(
             image_bytes, content_type=f"image/{'jpeg' if ext == 'jpg' else ext}"
         )
+
+    def delete_image(self, recipe_id: str) -> None:
+        blob = self.bucket.blob(f"scans/{recipe_id}.jpg")
+        if blob.exists():
+            blob.delete()
 
     def get_image(self, recipe_id: str) -> Optional[tuple[bytes, str]]:
         for ext, media in (("jpg", "image/jpeg"), ("png", "image/png"), ("webp", "image/webp")):

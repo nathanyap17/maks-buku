@@ -6,13 +6,14 @@ import secrets
 from datetime import datetime, timezone
 from typing import Annotated, Optional
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
-from fastapi.responses import HTMLResponse
+from fastapi import APIRouter, Depends, File, Header, HTTPException, Request, UploadFile
+from fastapi.responses import HTMLResponse, Response
 
 from . import share_page
+from .images import read_image, send_image
 from .limits import check_write
 from .models import (
-    CopyBody, FriendCode, Ingredient, Kitchen, KitchenName, Provenance, Recipe, RecipeEdit, ShareBody, Step, VersionSave,
+    CopyBody, FriendCode, Ingredient, Kitchen, KitchenEdit, KitchenName, Provenance, Recipe, RecipeEdit, ShareBody, Step, VersionSave,
 )
 from .store import get_store, new_id
 
@@ -20,7 +21,7 @@ router = APIRouter()
 
 MAX_FRIENDS = 20
 CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no 0/O, 1/I/L
-PUBLIC_FIELDS = {"title", "tags", "ingredients", "steps"}
+PUBLIC_FIELDS = {"title", "tags", "ingredients", "steps", "photo"}
 
 
 # --- who is asking ---
@@ -103,16 +104,20 @@ def view(recipe: Recipe, kitchen: Optional[Kitchen], names: Optional[dict[str, s
     return {"share_id": "", "share_message": "", **out, "dish": dish_for(recipe), "mine": mine, "kitchen_name": name}
 
 
-def friend_names(kitchen: Optional[Kitchen]) -> dict[str, str]:
+def friends_of(kitchen: Optional[Kitchen]) -> list[Kitchen]:
     found = (get_store().get_kitchen(f) for f in (kitchen.friends if kitchen else []))
-    return {k.id: k.name for k in found if k}
+    return [k for k in found if k]
+
+
+def friend_names(kitchen: Optional[Kitchen]) -> dict[str, str]:
+    return {k.id: k.name for k in friends_of(kitchen)}
 
 
 # --- kitchens and friends ---
 
 def kitchen_view(kitchen: Kitchen) -> dict:
-    friends = [{"id": i, "name": n} for i, n in friend_names(kitchen).items()]
-    return {"id": kitchen.id, "name": kitchen.name, "code": kitchen.code, "friends": friends}
+    shown = {"id", "name", "avatar", "photo"}
+    return {**kitchen.model_dump(include=shown), "code": kitchen.code, "friends": [f.model_dump(include=shown) for f in friends_of(kitchen)]}
 
 
 def new_code() -> str:
@@ -137,11 +142,40 @@ def get_kitchen(me: Me) -> dict:
 
 
 @router.put("/api/kitchens/me")
-def rename_kitchen(request: Request, me: Me, body: KitchenName) -> dict:
+def edit_kitchen(request: Request, me: Me, body: KitchenEdit) -> dict:
+    """Rename, and optionally pick a drawing as profile picture (which replaces a photo)."""
     check_write(request)
     me.name = body.name
+    if body.avatar is not None:
+        me.avatar = body.avatar if body.avatar in share_page.DISHES else ""
+        if me.photo:
+            me.photo = ""
+            get_store().delete_image(profile_file(me.id))
     get_store().save_kitchen(me)
     return kitchen_view(me)
+
+
+def profile_file(kitchen_id: str) -> str:
+    return f"kitchen-{kitchen_id}"
+
+
+@router.put("/api/kitchens/me/photo")
+def set_profile_photo(request: Request, me: Me, image: UploadFile = File(...)) -> dict:
+    check_write(request)
+    data, _ = read_image(image, 512, square=True)
+    get_store().save_image(profile_file(me.id), data, "jpg")
+    me.photo = secrets.token_hex(4)
+    get_store().save_kitchen(me)
+    return kitchen_view(me)
+
+
+@router.get("/api/kitchens/{kitchen_id}/photo")
+def profile_photo(me: Me, kitchen_id: str) -> Response:
+    """Only for the kitchen itself and its friends."""
+    kitchen = me if kitchen_id in ("me", me.id) else get_store().get_kitchen(kitchen_id) if kitchen_id in me.friends else None
+    if kitchen is None or not kitchen.photo:
+        raise HTTPException(404, "No picture here.")
+    return send_image(profile_file(kitchen.id))
 
 
 @router.post("/api/kitchens/me/friends")
@@ -250,10 +284,51 @@ def delete_recipe(request: Request, recipe_id: str, me: Me) -> dict:
     return {"deleted": True}
 
 
+# --- the family's own picture of a dish ---
+
+def dish_photo_file(recipe_id: str) -> str:
+    """Starts with "<id>.", so deleting the recipe deletes it too."""
+    return f"{recipe_id}.photo"
+
+
+@router.put("/api/recipes/{recipe_id}/photo")
+def set_photo(request: Request, recipe_id: str, me: Me, image: UploadFile = File(...)) -> dict:
+    check_write(request)
+    recipe = own_recipe(recipe_id, me)
+    data, _ = read_image(image, 1200)
+    get_store().save_image(dish_photo_file(recipe.id), data, "jpg")
+    recipe.photo = secrets.token_hex(4)
+    get_store().save_recipe(recipe)
+    return view(recipe, me)
+
+
+@router.delete("/api/recipes/{recipe_id}/photo")
+def remove_photo(request: Request, recipe_id: str, me: Me) -> dict:
+    check_write(request)
+    recipe = own_recipe(recipe_id, me)
+    recipe.photo = ""
+    get_store().save_recipe(recipe)
+    get_store().delete_image(dish_photo_file(recipe.id))
+    return view(recipe, me)
+
+
+@router.get("/api/recipes/{recipe_id}/photo")
+def get_photo(recipe_id: str, kitchen: Maybe) -> Response:
+    recipe = visible_recipe(recipe_id, kitchen)
+    if not recipe.photo:
+        raise HTTPException(404, "No picture here.")
+    return send_image(dish_photo_file(recipe.id))
+
+
 def save_new(recipe: Recipe, me: Kitchen, **changes) -> dict:
-    """Save as a separate recipe in my book. The page photo stays with the original."""
+    """Save as a separate recipe in my book, with its own copy of the dish picture.
+    The page photo stays with the original."""
+    copy_id, photo = new_id(), ""
+    if recipe.photo and (picture := get_store().get_image(dish_photo_file(recipe.id))):
+        get_store().save_image(dish_photo_file(copy_id), picture[0], "jpg")
+        photo = secrets.token_hex(4)
     recipe = recipe.model_copy(deep=True, update={
-        "id": new_id(), "kitchen_id": me.id, "has_image": False, "raw_text": "",
+        "id": copy_id, "photo": photo, "kitchen_id": me.id, "has_image": False, "raw_text": "",
         "share_id": "", "share_message": "", "created_at": datetime.now(timezone.utc).isoformat(), **changes,
     })
     get_store().save_recipe(recipe)
@@ -298,7 +373,7 @@ def _base_url(request: Request) -> str:
 
 @router.post("/api/recipes/{recipe_id}/share")
 def share_recipe(request: Request, recipe_id: str, me: Me, body: ShareBody) -> dict:
-    """Anyone with the link can read the recipe. The page photo is never shared."""
+    """Anyone with the link can read the recipe and see the dish picture. The page photo is never shared."""
     check_write(request)
     recipe = own_recipe(recipe_id, me)
     recipe.share_id = recipe.share_id or secrets.token_hex(8)
@@ -344,6 +419,14 @@ def shared_recipe_page(request: Request, share_id: str) -> HTMLResponse:
     if recipe is None:
         return share_page.respond(share_page.gone(), 404)
     return share_page.respond(share_page.recipe(recipe, dish_for(recipe), name, _base_url(request)))
+
+
+@router.get("/r/{share_id}/photo")
+def shared_photo(share_id: str) -> Response:
+    recipe, _ = _shared(share_id)
+    if recipe is None or not recipe.photo:
+        raise HTTPException(404, "No picture here.")
+    return send_image(dish_photo_file(recipe.id))
 
 
 @router.get("/join/{code}", response_class=HTMLResponse)

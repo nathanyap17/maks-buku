@@ -21,6 +21,7 @@ MODELS = {
     "vision": os.getenv("MODEL_VISION", "ilmu-vision-v1.3"),
     "chat": os.getenv("MODEL_CHAT", "ilmu-v3.1"),
     "asr": os.getenv("MODEL_ASR", "ilmu-asr-v4.2"),
+    "repair": os.getenv("MODEL_REPAIR", "ilmu-glm-5.3"),
     "tts": os.getenv("MODEL_TTS", "ilmu-tts-v2.1"),
     "search": os.getenv("MODEL_SEARCH", "ilmu-glm-5.3-flash"),
 }
@@ -44,17 +45,17 @@ def _headers() -> dict:
     return {"Authorization": f"Bearer {_key()}"}
 
 
-def _post(path: str, json_body: dict, _retried: bool = False) -> dict:
+def _post(path: str, json_body: dict, _retried: bool = False, timeout: float = TIMEOUT) -> dict:
     """path: under BASE_URL, or a full URL."""
     try:
         resp = httpx.post(
-            path if path.startswith("http") else f"{BASE_URL}{path}", headers=_headers(), json=json_body, timeout=TIMEOUT
+            path if path.startswith("http") else f"{BASE_URL}{path}", headers=_headers(), json=json_body, timeout=timeout
         )
     except httpx.HTTPError:
         raise IlmuError("Could not reach the ILMU service.")
     if resp.status_code == 429:
         # Billing exhaustion will not recover by waiting — fail immediately.
-        if _retried or resp.headers.get("x-ilmu-error-code") == "billing.token_quota_exhausted":
+        if _retried or timeout < TIMEOUT or resp.headers.get("x-ilmu-error-code") == "billing.token_quota_exhausted":
             raise IlmuError("ILMU is busy or out of credit. Please try again later.")
         wait = float(resp.headers.get("Retry-After", "5") or 5)
         time.sleep(min(wait, 30))
@@ -64,19 +65,22 @@ def _post(path: str, json_body: dict, _retried: bool = False) -> dict:
     return resp.json()
 
 
-def chat(system: str, user: str, json_mode: bool = False) -> str:
-    """ilmu-v3.1 text completion. json_mode adds response_format json_object."""
+def chat(system: str, user: str, json_mode: bool = False, model: str = "chat", timeout: float = TIMEOUT, effort: str = "") -> str:
+    """Text completion, ilmu-v3.1 unless `model` names another entry in MODELS.
+    json_mode adds response_format json_object."""
     body = {
-        "model": MODELS["chat"],
+        "model": MODELS[model],
         "messages": [
             {"role": "system", "content": system},
             {"role": "user", "content": user},
         ],
         "temperature": 0.2,
     }
+    if effort:
+        body["reasoning_effort"] = effort
     if json_mode:
         body["response_format"] = {"type": "json_object"}
-    data = _post("/chat/completions", body)
+    data = _post("/chat/completions", body, timeout=timeout)
     content = data["choices"][0]["message"]["content"]
     return _unfence(content)
 
@@ -142,16 +146,16 @@ def vision_transcribe(image_bytes: bytes, mime: str) -> str:
     return data["choices"][0]["message"]["content"].strip()
 
 
-def transcribe_audio(audio_bytes: bytes, filename: str, prompt: str = "") -> str:
-    """ilmu-asr-v4.2 speech-to-text via multipart upload.
-    No language hint: families mix Mandarin, English and Malay in one sentence."""
+def transcribe_audio(audio_bytes: bytes, filename: str, language: str = "") -> str:
+    """ilmu-asr-v4.2 speech-to-text via multipart upload. See speech.py for mixed languages.
+    No `prompt`: in our tests it made no useful difference."""
     mime = mimetypes.guess_type(filename)[0] or "application/octet-stream"
     try:
         resp = httpx.post(
             f"{BASE_URL}/audio/transcriptions",
             headers=_headers(),
             files={"file": (filename, audio_bytes, mime)},
-            data={"model": MODELS["asr"], "prompt": prompt},
+            data={"model": MODELS["asr"], **({"language": language} if language else {})},
             timeout=TIMEOUT,
         )
     except httpx.HTTPError:

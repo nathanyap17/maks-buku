@@ -4,20 +4,23 @@ import base64
 import io
 import json
 import os
-import time
-from collections import defaultdict, deque
 from datetime import datetime, timezone
 from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response
+from fastapi.responses import FileResponse, JSONResponse, Response
 from PIL import Image, ImageOps
 
 from . import ilmu
 from .graph import run_ingest
-from .models import Question, Recipe
+from .kitchen import Maybe, friend_names, view, visible_ids, visible_recipe
+from .kitchen import router as kitchen_routes
+from .limits import _post_times, check_rate  # noqa: F401 (tests reset _post_times)
+from .models import AdaptBody, Question, Recipe
+from .scout import Lang, run_adapt, run_scout
 from .store import get_store, new_id
 
 # override=True so backend/.env wins over inherited process env (a stale
@@ -29,39 +32,22 @@ IMAGE_TYPES = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
 IMAGE_MAX = 8 * 1024 * 1024
 AUDIO_MAX = 10 * 1024 * 1024
 LONG_SIDE = 2000
-RATE_LIMIT = 10  # posts per minute per IP
-RATE_WINDOW = 60.0
 
 app = FastAPI(title="Mak's Buku API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=os.getenv("ALLOWED_ORIGINS", DEFAULT_ORIGINS).split(","),
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
     allow_headers=["*"],
 )
 
-_post_times: dict[str, deque[float]] = defaultdict(deque)
+app.include_router(kitchen_routes)
 
 
-def client_key(request: Request) -> str:
-    """Rate-limit key. On Cloud Run the direct peer is Google's proxy, so use the
-    last X-Forwarded-For entry (the original client) when present."""
-    forwarded = request.headers.get("x-forwarded-for", "")
-    if forwarded.strip():
-        return forwarded.split(",")[-1].strip()
-    return request.client.host if request.client else "?"
-
-
-def check_rate(request: Request) -> None:
-    ip = client_key(request)
-    now = time.monotonic()
-    times = _post_times[ip]
-    while times and now - times[0] > RATE_WINDOW:
-        times.popleft()
-    limit = int(os.getenv("RATE_LIMIT", str(RATE_LIMIT)))
-    if len(times) >= limit:
-        raise HTTPException(429, "Too many requests. Please wait a minute.")
-    times.append(now)
+@app.exception_handler(RequestValidationError)
+def invalid_request(_request: Request, _exc: RequestValidationError) -> JSONResponse:
+    """Keep `detail` a plain message the app can show."""
+    return JSONResponse({"detail": "Something is empty or too long. Please check it. 有些内容是空的或太长，请检查。"}, 422)
 
 
 def ilmu_fail(exc: ilmu.IlmuError) -> HTTPException:
@@ -93,23 +79,26 @@ def health() -> dict:
     }
 
 
+@app.get("/card.png")
+def card_image() -> FileResponse:
+    """Preview picture that WhatsApp shows for shared links."""
+    return FileResponse(Path(__file__).parent / "card.png", headers={"Cache-Control": "public, max-age=86400"})
+
+
 @app.get("/api/recipes")
-def list_recipes() -> dict:
-    return {"recipes": [r.model_dump() for r in get_store().list_recipes()]}
+def list_recipes(kitchen: Maybe) -> dict:
+    names = friend_names(kitchen)
+    return {"recipes": [view(r, kitchen, names) for r in get_store().list_recipes(visible_ids(kitchen))]}
 
 
 @app.get("/api/recipes/{recipe_id}")
-def get_recipe(recipe_id: str) -> Recipe:
-    recipe = get_store().get_recipe(recipe_id)
-    if recipe is None:
-        raise HTTPException(404, "Recipe not found.")
-    return recipe
+def get_recipe(recipe_id: str, kitchen: Maybe) -> dict:
+    return view(visible_recipe(recipe_id, kitchen), kitchen)
 
 
 @app.get("/api/recipes/{recipe_id}/image")
-def get_recipe_image(recipe_id: str) -> Response:
-    if get_store().get_recipe(recipe_id) is None:
-        raise HTTPException(404, "Recipe not found.")
+def get_recipe_image(recipe_id: str, kitchen: Maybe) -> Response:
+    visible_recipe(recipe_id, kitchen)
     image = get_store().get_image(recipe_id)
     if image is None:
         raise HTTPException(404, "No image stored for this recipe.")
@@ -118,7 +107,7 @@ def get_recipe_image(recipe_id: str) -> Response:
 
 
 @app.post("/api/recipes/scan")
-def scan_recipe(request: Request, image: UploadFile = File(...)) -> Recipe:
+def scan_recipe(request: Request, kitchen: Maybe, image: UploadFile = File(...)) -> dict:
     check_rate(request)
     if image.content_type not in IMAGE_TYPES:
         raise HTTPException(400, "Please upload a jpeg, png or webp image.")
@@ -138,42 +127,48 @@ def scan_recipe(request: Request, image: UploadFile = File(...)) -> Recipe:
     except Exception:
         raise HTTPException(502, "Could not read that page. Please try a clearer photo.")
     recipe.created_at = datetime.now(timezone.utc).isoformat()
+    recipe.kitchen_id = kitchen.id if kitchen else ""
     # Store only the re-encoded JPEG (EXIF/GPS stripped), never the raw upload.
     get_store().save_image(recipe.id, data, "jpg")
     get_store().save_recipe(recipe)
-    return recipe
+    return view(recipe, kitchen)
+
+
+def read_audio(text: str | None, audio: UploadFile | None) -> tuple[bytes | None, str]:
+    """The recording and its file name, or (None, "") when text was typed instead."""
+    if text and text.strip():
+        return None, ""
+    if audio is None:
+        raise HTTPException(400, "Please record audio or type text.")
+    data = audio.file.read()
+    if not data:
+        raise HTTPException(400, "No audio was uploaded.")
+    if len(data) > AUDIO_MAX:
+        raise HTTPException(413, f"That audio recording is too big (max {AUDIO_MAX // (1024 * 1024)} MB).")
+    return data, audio.filename or "audio.webm"
 
 
 @app.post("/api/recipes/{recipe_id}/clarify")
 def clarify(
     request: Request,
     recipe_id: str,
+    kitchen: Maybe,
     question_id: str = Form(...),
     audio: UploadFile | None = File(None),
     text: str | None = Form(None),
 ) -> dict:
     check_rate(request)
     store = get_store()
-    recipe = store.get_recipe(recipe_id)
-    if recipe is None:
-        raise HTTPException(404, "Recipe not found.")
+    recipe = visible_recipe(recipe_id, kitchen)
+    if recipe.kitchen_id and (kitchen is None or recipe.kitchen_id != kitchen.id):
+        raise HTTPException(403, "Save this recipe to your own book first. 请先存进自己的食谱。")
     question = next((q for q in recipe.questions if q.id == question_id), None)
     if question is None:
         raise HTTPException(404, "Question not found for this recipe.")
     if question.status == "answered":
         raise HTTPException(400, "This question has already been answered by Mak.")
 
-    audio_bytes: bytes | None = None
-    filename = ""
-    if not (text and text.strip()):
-        if audio is None:
-            raise HTTPException(400, "Please record audio or type text.")
-        audio_bytes = audio.file.read()
-        if not audio_bytes:
-            raise HTTPException(400, "No audio was uploaded.")
-        if len(audio_bytes) > AUDIO_MAX:
-            raise HTTPException(413, f"That audio recording is too big (max {AUDIO_MAX // (1024 * 1024)} MB).")
-        filename = audio.filename or "audio.webm"
+    audio_bytes, filename = read_audio(text, audio)
 
     prompt = f"{recipe.title}. {question.text}"
     try:
@@ -195,7 +190,7 @@ def clarify(
     if not recipe.open_questions():
         recipe.status = "verified"
     store.save_recipe(recipe)
-    return {"transcript": transcript, "recipe": recipe.model_dump()}
+    return {"transcript": transcript, "recipe": view(recipe, kitchen)}
 
 
 EXTRACT_SYSTEM = """You extract one recipe field value from a mother's spoken answer. She may mix Mandarin, English and Malay.
@@ -240,34 +235,21 @@ def patch_recipe_field(recipe: Recipe, question: Question, transcript: str) -> N
 @app.post("/api/recipes/ask")
 def ask(
     request: Request,
+    kitchen: Maybe,
     audio: UploadFile | None = File(None),
     text: str | None = Form(None),
     recipe_id: str | None = Form(None),
 ) -> dict:
     check_rate(request)
-    audio_bytes: bytes | None = None
-    filename = ""
-    transcript = ""
-    if not (text and text.strip()):
-        if audio is None:
-            raise HTTPException(400, "Please record audio or type text.")
-        audio_bytes = audio.file.read()
-        if not audio_bytes:
-            raise HTTPException(400, "No audio was uploaded.")
-        if len(audio_bytes) > AUDIO_MAX:
-            raise HTTPException(413, f"That audio recording is too big (max {AUDIO_MAX // (1024 * 1024)} MB).")
-        filename = audio.filename or "audio.webm"
+    audio_bytes, filename = read_audio(text, audio)
 
-    store = get_store()
-    context = ""
     if recipe_id:
-        recipe = store.get_recipe(recipe_id)
-        if recipe is None:
-            raise HTTPException(404, "Recipe not found.")
-        context = recipe_text(recipe)
+        context = recipe_text(visible_recipe(recipe_id, kitchen))
     else:
-        recipes = store.list_recipes()
-        context = "\n\n".join(recipe_text(r) for r in recipes[:30]) or "No recipes stored yet."
+        names = friend_names(kitchen)
+        # Own recipes first, so friends' books never push them out of the 30.
+        recipes = sorted(get_store().list_recipes(visible_ids(kitchen)), key=lambda r: r.kitchen_id in names)
+        context = "\n\n".join(recipe_text(r, names.get(r.kitchen_id, "")) for r in recipes[:30]) or "No recipes stored yet."
 
     try:
         if audio_bytes is not None:
@@ -305,8 +287,57 @@ def ask(
     }
 
 
-def recipe_text(recipe: Recipe) -> str:
-    lines = [f"Dish: {recipe.title}"]
+@app.post("/api/scout")
+def scout(
+    request: Request,
+    kitchen: Maybe,
+    recipe_id: str | None = Form(None),
+    dish: str = Form("", max_length=120),
+    text: str | None = Form(None, max_length=300),
+    audio: UploadFile | None = File(None),
+    lang: Lang = Form("both"),
+) -> dict:
+    """Look up published versions of a dish. With recipe_id they are compared with that recipe.
+    The wish (typed or spoken) is optional when a dish or recipe is given."""
+    check_rate(request, "scout", 0.3)  # each run pays for web searches
+    recipe = visible_recipe(recipe_id, kitchen) if recipe_id else None
+    try:
+        wish = (text or "").strip()
+        if audio is not None and not wish:
+            data, filename = read_audio(None, audio)
+            wish = ilmu.transcribe_audio(data, filename, prompt=recipe.title if recipe else "")
+            if not wish:
+                raise HTTPException(400, "Could not hear that. Please try again. 听不清楚，请再说一次。")
+        name = recipe.title if recipe else dish.strip() or wish
+        if not name:
+            raise HTTPException(400, "Please name a dish. 请说一道菜。")
+        report = run_scout(name, wish, recipe, lang)
+    except ilmu.IlmuError as exc:
+        raise ilmu_fail(exc)
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(502, "Could not look that up. Please try again. 请再试一次。")
+    if not report["versions"]:
+        raise HTTPException(404, "No good recipe pages found. Try another name. 找不到合适的食谱，换个名字试试。")
+    return {"dish": name, "wish": wish, **report}
+
+
+@app.post("/api/recipes/{recipe_id}/adapt")
+def adapt(request: Request, recipe_id: str, kitchen: Maybe, body: AdaptBody) -> dict:
+    """Preview the recipe with the chosen changes. Saving it is a separate call (/versions)."""
+    check_rate(request)
+    recipe = visible_recipe(recipe_id, kitchen)
+    try:
+        return view(run_adapt(recipe, body.changes), kitchen)
+    except ilmu.IlmuError as exc:
+        raise ilmu_fail(exc)
+    except Exception:
+        raise HTTPException(502, "Could not adapt the recipe. Please try again. 请再试一次。")
+
+
+def recipe_text(recipe: Recipe, kitchen_name: str = "") -> str:
+    lines = [f"Dish: {recipe.title}" + (f" (from {kitchen_name})" if kitchen_name else "")]
     lines += [f"- {i.name}: {i.quantity or 'amount not written'}" for i in recipe.ingredients]
     lines += [f"{n}. {s.text}" for n, s in enumerate(recipe.steps, start=1)]
     return "\n".join(lines)

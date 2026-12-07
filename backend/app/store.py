@@ -8,7 +8,7 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Optional
 
-from .models import Recipe
+from .models import Kitchen, Recipe
 
 DATA_DIR = Path(__file__).resolve().parents[1] / ".data"
 RECIPES_DIR = DATA_DIR / "recipes"
@@ -25,7 +25,17 @@ class Store(ABC):
     @abstractmethod
     def get_recipe(self, recipe_id: str) -> Optional[Recipe]: ...
     @abstractmethod
-    def list_recipes(self) -> list[Recipe]: ...  # newest first
+    def list_recipes(self, kitchen_ids: list[str]) -> list[Recipe]: ...  # newest first
+    @abstractmethod
+    def delete_recipe(self, recipe_id: str) -> None: ...  # and its page photo
+    @abstractmethod
+    def find_shared(self, share_id: str) -> Optional[Recipe]: ...
+    @abstractmethod
+    def save_kitchen(self, kitchen: Kitchen) -> None: ...
+    @abstractmethod
+    def get_kitchen(self, kitchen_id: str) -> Optional[Kitchen]: ...
+    @abstractmethod
+    def find_kitchen(self, code: str) -> Optional[Kitchen]: ...
     @abstractmethod
     def save_image(self, recipe_id: str, image_bytes: bytes, ext: str) -> None: ...
     @abstractmethod
@@ -39,6 +49,8 @@ class LocalStore(Store):
         self.images_dir = data / "images"
         self.recipes_dir.mkdir(parents=True, exist_ok=True)
         self.images_dir.mkdir(parents=True, exist_ok=True)
+        self.kitchens_dir = data / "kitchens"
+        self.kitchens_dir.mkdir(parents=True, exist_ok=True)
 
     def _path(self, recipe_id: str) -> Path:
         return self.recipes_dir / f"{recipe_id}.json"
@@ -54,10 +66,30 @@ class LocalStore(Store):
             return None
         return Recipe.model_validate_json(path.read_text(encoding="utf-8"))
 
-    def list_recipes(self) -> list[Recipe]:
-        recipes = [Recipe.model_validate_json(p.read_text(encoding="utf-8")) for p in self.recipes_dir.glob("*.json")]
-        recipes.sort(key=lambda r: r.created_at, reverse=True)
-        return recipes
+    def _all(self) -> list[Recipe]:
+        return [Recipe.model_validate_json(p.read_text(encoding="utf-8")) for p in self.recipes_dir.glob("*.json")]
+
+    def list_recipes(self, kitchen_ids: list[str]) -> list[Recipe]:
+        return sorted((r for r in self._all() if r.kitchen_id in kitchen_ids), key=lambda r: r.created_at, reverse=True)
+
+    def delete_recipe(self, recipe_id: str) -> None:
+        self._path(recipe_id).unlink(missing_ok=True)
+        for path in self.images_dir.glob(f"{recipe_id}.*"):
+            path.unlink()
+
+    def find_shared(self, share_id: str) -> Optional[Recipe]:
+        return next((r for r in self._all() if share_id and r.share_id == share_id), None)
+
+    def save_kitchen(self, kitchen: Kitchen) -> None:
+        (self.kitchens_dir / f"{kitchen.id}.json").write_text(kitchen.model_dump_json(), encoding="utf-8")
+
+    def get_kitchen(self, kitchen_id: str) -> Optional[Kitchen]:
+        path = self.kitchens_dir / f"{kitchen_id}.json"
+        return Kitchen.model_validate_json(path.read_text(encoding="utf-8")) if path.exists() else None
+
+    def find_kitchen(self, code: str) -> Optional[Kitchen]:
+        kitchens = (Kitchen.model_validate_json(p.read_text(encoding="utf-8")) for p in self.kitchens_dir.glob("*.json"))
+        return next((k for k in kitchens if k.code == code), None)
 
     def save_image(self, recipe_id: str, image_bytes: bytes, ext: str) -> None:
         (self.images_dir / f"{recipe_id}.{ext}").write_bytes(image_bytes)
@@ -81,6 +113,7 @@ class GcpStore(Store):
         self.db = firestore.Client(project=project)
         self.bucket = storage.Client(project=project).bucket(self.bucket_name)
         self.collection = self.db.collection("recipes")
+        self.kitchens = self.db.collection("kitchens")
 
     def save_recipe(self, recipe: Recipe) -> None:
         self.collection.document(recipe.id).set(recipe.model_dump())
@@ -91,9 +124,39 @@ class GcpStore(Store):
             return None
         return Recipe.model_validate(doc.to_dict())
 
-    def list_recipes(self) -> list[Recipe]:
-        docs = self.collection.order_by("created_at", direction="DESCENDING").limit(100).stream()
-        return [Recipe.model_validate(d.to_dict()) for d in docs]
+    def list_recipes(self, kitchen_ids: list[str]) -> list[Recipe]:
+        # "in" takes at most 30 values (see MAX_FRIENDS). Sorted here, so no composite index is needed.
+        query = self.collection.where(filter=self._filter("kitchen_id", "in", kitchen_ids))
+        recipes = [Recipe.model_validate(d.to_dict()) for d in query.limit(500).stream()]
+        return sorted(recipes, key=lambda r: r.created_at, reverse=True)
+
+    @staticmethod
+    def _filter(field: str, op: str, value):
+        from google.cloud.firestore_v1.base_query import FieldFilter
+
+        return FieldFilter(field, op, value)
+
+    def delete_recipe(self, recipe_id: str) -> None:
+        for blob in self.bucket.list_blobs(prefix=f"scans/{recipe_id}."):
+            blob.delete()
+        self.collection.document(recipe_id).delete()
+
+    def find_shared(self, share_id: str) -> Optional[Recipe]:
+        if not share_id:
+            return None
+        docs = self.collection.where(filter=self._filter("share_id", "==", share_id)).limit(1).stream()
+        return next((Recipe.model_validate(d.to_dict()) for d in docs), None)
+
+    def save_kitchen(self, kitchen: Kitchen) -> None:
+        self.kitchens.document(kitchen.id).set(kitchen.model_dump())
+
+    def get_kitchen(self, kitchen_id: str) -> Optional[Kitchen]:
+        doc = self.kitchens.document(kitchen_id).get()
+        return Kitchen.model_validate(doc.to_dict()) if doc.exists else None
+
+    def find_kitchen(self, code: str) -> Optional[Kitchen]:
+        docs = self.kitchens.where(filter=self._filter("code", "==", code)).limit(1).stream()
+        return next((Kitchen.model_validate(d.to_dict()) for d in docs), None)
 
     def save_image(self, recipe_id: str, image_bytes: bytes, ext: str) -> None:
         self.bucket.blob(f"scans/{recipe_id}.{ext}").upload_from_string(

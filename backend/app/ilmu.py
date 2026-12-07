@@ -22,7 +22,10 @@ MODELS = {
     "chat": os.getenv("MODEL_CHAT", "ilmu-v3.1"),
     "asr": os.getenv("MODEL_ASR", "ilmu-asr-v4.2"),
     "tts": os.getenv("MODEL_TTS", "ilmu-tts-v2.1"),
+    "search": os.getenv("MODEL_SEARCH", "ilmu-glm-5.3-flash"),
 }
+# Web search reports its sources only on ILMU's Messages endpoint.
+SEARCH_URL = os.getenv("ILMU_SEARCH_URL", "https://api.ilmu.ai/anthropic/v1/messages")
 TIMEOUT = 120.0
 
 
@@ -42,9 +45,10 @@ def _headers() -> dict:
 
 
 def _post(path: str, json_body: dict, _retried: bool = False) -> dict:
+    """path: under BASE_URL, or a full URL."""
     try:
         resp = httpx.post(
-            f"{BASE_URL}{path}", headers=_headers(), json=json_body, timeout=TIMEOUT
+            path if path.startswith("http") else f"{BASE_URL}{path}", headers=_headers(), json=json_body, timeout=TIMEOUT
         )
     except httpx.HTTPError:
         raise IlmuError("Could not reach the ILMU service.")
@@ -74,8 +78,36 @@ def chat(system: str, user: str, json_mode: bool = False) -> str:
         body["response_format"] = {"type": "json_object"}
     data = _post("/chat/completions", body)
     content = data["choices"][0]["message"]["content"]
-    # Model replies can start with a newline and may wrap JSON in code fences.
+    return _unfence(content)
+
+
+def _unfence(content: str) -> str:
+    """Model replies can start with a newline and may wrap JSON in code fences."""
     return content.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
+
+
+def web_search(system: str, user: str) -> tuple[str, dict[str, str], list[str]]:
+    """Let ILMU's search model look things up. Returns its reply, the pages it
+    really found ({url: title}) and the queries it ran."""
+    data = _post(
+        SEARCH_URL,
+        {
+            "model": MODELS["search"],
+            "max_tokens": 4000,
+            "system": system,
+            "tools": [{"type": "web_search_20250305", "name": "web_search"}],
+            "messages": [{"role": "user", "content": user}],
+        },
+    )
+    reply, pages, queries = "", {}, []
+    for block in data.get("content", []):
+        if block["type"] == "text":
+            reply = block["text"]  # the last text block is the answer
+        elif block["type"] == "server_tool_use":
+            queries.append(str(block.get("input", {}).get("query", "")))
+        elif block["type"] == "web_search_tool_result" and isinstance(block.get("content"), list):
+            pages |= {r["url"]: r.get("title", "") for r in block["content"] if r.get("url")}
+    return _unfence(reply), pages, [q for q in queries if q]
 
 
 def vision_transcribe(image_bytes: bytes, mime: str) -> str:

@@ -20,8 +20,8 @@ Strategy: **core loop first**. A working scan → clarify → ask → vault on a
 
 - [x] Repo layout, Expo SDK 57 app, backend skeleton with `/health`
 - [x] Google Cloud APIs, Firestore, bucket, service account, empty secret
-- [ ] Nathan: ILMU key in `backend/.env`, run `scripts/set-ilmu-key.ps1`
-- [ ] Nathan: `check_ilmu.py` passes
+- [x] ILMU key in `backend/.env` and Secret Manager (version 1)
+- [x] `check_ilmu.py` passes: chat, TTS, ASR, vision (printed text only; handwriting untested). Chat replies can start with a newline, so strip them.
 
 ## Stage 1: Backend (ILMUcode)
 
@@ -45,6 +45,16 @@ Strategy: **core loop first**. A working scan → clarify → ask → vault on a
 
 **Done when:** `tsc` passes and the full loop works in a browser against the local backend.
 
+## Stage 2b: Reach features (ILMUcode, only after fix items 1-9 and A-H pass)
+
+Approved by Nathan on 7 Dec. If the fixes are not finished by 17:00, deploy first (Stage 3) and build these afterwards. Log one handoff entry when done.
+
+1. **Bahasa Melayu labels.** All user-facing app text in one `mobile/src/strings.ts`, in plain everyday BM (for example *Masak & Tanya*, *Imbas Muka Surat*). Error messages the API returns to the app also in BM. No language switcher.
+2. **Explore: search and cuisine filter** on the recipe list. Filter on the phone over title, tags and ingredient names; no new endpoint. The structure prompt must put one cuisine first in `tags`, from: `Melayu`, `Cina`, `India`, `Nyonya`, `Sabah`, `Sarawak`, `Lain-lain`. Show those as filter chips. No data model change.
+3. **Share a recipe.** A button on recipe detail that shares `https://nathanyap17.github.io/maks-buku/?recipe=<id>` with the recipe title. Android: React Native `Share`. Web: `navigator.share`, falling back to a `https://wa.me/?text=` link. On web, opening a URL with `?recipe=<id>` goes straight to that recipe.
+
+**Done when:** `tsc` and pytest pass; in a browser, search and a cuisine chip narrow the list, and a `?recipe=` link opens the right recipe.
+
 ## Stage 3: Deploy (CC, with Nathan's approval)
 
 Backend to Cloud Run (`min-instances=1`, `max-instances=2`), web build to `docs/`, enable GitHub Pages.
@@ -53,7 +63,7 @@ Backend to Cloud Run (`min-instances=1`, `max-instances=2`), web build to `docs/
 ## Stage 4: APK (ILMUcode builds, CC publishes)
 
 `npx expo prebuild --platform android`, then `gradlew assembleRelease` with `EXPO_PUBLIC_API_URL` set to Cloud Run.
-Windows path-length errors: copy `mobile/` to `C:\mb` and build there. CC attaches the APK to a GitHub Release.
+Smoke build on 7 Dec succeeded in place (empty app, arm64 only, `-PreactNativeArchitectures=arm64-v8a`, about 3 min). If adding libraries causes Windows path-length errors: copy `mobile/` to `C:\mb` and build there. CC attaches the APK to a GitHub Release.
 **Done when:** installed on a real phone, camera and mic work.
 
 ## Stage 5: Mak session (Nathan)

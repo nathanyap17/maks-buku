@@ -17,7 +17,8 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.nathanyap.maksbuku"
+      "package": "com.nathanyap.maksbuku",
+      "versionCode": 2
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -39,7 +40,7 @@
       "expo-asset"
     ],
     "experiments": {
-      "baseUrl": "/maks-buku"
+      "baseUrl": "/maks-buku/app"
     }
   }
 }

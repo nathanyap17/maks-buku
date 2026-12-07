@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { s } from './strings';
 import { border, colors, text as t } from './theme';
 import type { Provenance, Recipe } from './types';
 
@@ -7,7 +8,7 @@ export function ProvenanceBadge({ provenance }: { provenance: Provenance }) {
   const voice = provenance === 'voice_confirmed';
   return (
     <View style={[styles.badge, { backgroundColor: voice ? colors.mint : colors.canvas }]}>
-      <Text style={styles.badgeText}>{voice ? '✓ Voice confirmed' : 'Handwritten'}</Text>
+      <Text style={styles.badgeText}>{voice ? s.voiceConfirmed : s.handwritten}</Text>
     </View>
   );
 }
@@ -15,7 +16,7 @@ export function ProvenanceBadge({ provenance }: { provenance: Provenance }) {
 export function StatusBadge({ status }: { status: Recipe['status'] }) {
   return (
     <View style={[styles.badge, { backgroundColor: status === 'verified' ? colors.mint : colors.butter }]}>
-      <Text style={styles.badgeText}>{status === 'verified' ? '✓ Verified' : 'Needs check'}</Text>
+      <Text style={styles.badgeText}>{status === 'verified' ? s.verified : s.needsCheck}</Text>
     </View>
   );
 }

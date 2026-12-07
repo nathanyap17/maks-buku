@@ -11,7 +11,10 @@ import {
 
 import { clarify, getRecipe, recipeImageUrl } from './api';
 import { ProvenanceBadge, StatusBadge } from './badges';
+import { DEMO } from './demo';
+import { Appear, Pop, VoiceBars } from './motion';
 import { usePushToTalk } from './recording';
+import { s } from './strings';
 import { Button, SmallButton } from './ui';
 import { border, colors, keycap, text as t } from './theme';
 import type { Recipe } from './types';
@@ -21,62 +24,68 @@ export function RecipeDetail({ id, onBack }: { id: string; onBack: () => void })
   const [error, setError] = useState('');
   const [showOriginal, setShowOriginal] = useState(false);
   const [recordingQuestionId, setRecordingQuestionId] = useState<string | null>(null);
+  const [sendingId, setSendingId] = useState<string | null>(null);
+  const [questionError, setQuestionError] = useState<{ id: string; message: string } | null>(null);
   const [typedAnswers, setTypedAnswers] = useState<Record<string, string>>({});
   const { begin, end } = usePushToTalk();
 
   useEffect(() => {
     getRecipe(id)
       .then(setRecipe)
-      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load recipe.'));
+      .catch((e) => setError(e instanceof Error ? e.message : s.errorLoad));
   }, [id]);
 
+  /** Errors stay inside the question's own card, where Mum is looking. */
+  function fail(questionId: string, e: unknown, fallback: string) {
+    setQuestionError({ id: questionId, message: e instanceof Error ? e.message : fallback });
+  }
+
+  async function submit(questionId: string, answer: () => Promise<{ text?: string; audioUri?: string }>) {
+    setQuestionError(null);
+    setSendingId(questionId);
+    try {
+      setRecipe((await clarify(id, questionId, await answer())).recipe);
+    } catch (e) {
+      fail(questionId, e, s.errorSend);
+    } finally {
+      setSendingId(null);
+    }
+  }
+
   async function startVoiceAnswer(questionId: string) {
-    setError('');
+    setQuestionError(null);
+    if (DEMO) return submit(questionId, async () => ({}));
     try {
       await begin();
       setRecordingQuestionId(questionId);
     } catch (e) {
       setRecordingQuestionId(null);
-      setError(e instanceof Error ? e.message : 'Could not record audio.');
+      fail(questionId, e, s.errorRecord);
     }
   }
 
   async function finishVoiceAnswer(questionId: string) {
     setRecordingQuestionId(null);
-    try {
-      const uri = await end();
-      const result = await clarify(id, questionId, { audioUri: uri });
-      setRecipe(result.recipe);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not send the answer.');
-    }
+    await submit(questionId, async () => ({ audioUri: await end() }));
   }
 
   async function answerByTyping(questionId: string) {
-    setError('');
     const typedAnswer = (typedAnswers[questionId] ?? '').trim();
-    if (!typedAnswer) return;
-    try {
-      const result = await clarify(id, questionId, { text: typedAnswer });
-      setRecipe(result.recipe);
-      setTypedAnswers((prev) => ({ ...prev, [questionId]: '' }));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not send the answer.');
-    }
+    if (typedAnswer) await submit(questionId, async () => ({ text: typedAnswer }));
   }
 
   if (error && !recipe) {
     return (
       <View style={styles.wrap}>
         <Text style={styles.error}>{error}</Text>
-        <Button label="Back" onPress={onBack} color={colors.lavender} />
+        <Button label={s.back} onPress={onBack} color={colors.lavender} />
       </View>
     );
   }
   if (!recipe) {
     return (
       <View style={styles.wrap}>
-        <Text style={styles.body}>Loading recipe…</Text>
+        <Text style={styles.body}>{s.loading}</Text>
       </View>
     );
   }
@@ -84,8 +93,8 @@ export function RecipeDetail({ id, onBack }: { id: string; onBack: () => void })
   const openQuestions = recipe.questions.filter((q) => q.status === 'open');
 
   return (
-    <ScrollView style={styles.scroll} contentContainerStyle={styles.wrap}>
-      <Button label="← Back" onPress={onBack} color={colors.lavender} small />
+    <ScrollView style={styles.scroll} contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
+      <Button label={s.back} onPress={onBack} color={colors.lavender} small />
       <View style={styles.titleRow}>
         <Text style={styles.title}>{recipe.title}</Text>
         <StatusBadge status={recipe.status} />
@@ -93,58 +102,62 @@ export function RecipeDetail({ id, onBack }: { id: string; onBack: () => void })
       {recipe.tags.length > 0 && <Text style={styles.tags}>{recipe.tags.join(' · ')}</Text>}
 
       {openQuestions.length > 0 && (
-        <View style={styles.questionBox}>
-          <Text style={styles.questionHeading}>Quick Check — ask Mak:</Text>
+        <Appear style={styles.questionBox}>
+          <Text style={styles.questionHeading}>{s.quickCheck}</Text>
           {openQuestions.map((q) => (
             <View key={q.id} style={styles.question}>
-              <Text style={styles.body}>{q.text}</Text>
+              <Text style={styles.questionText}>{q.text}</Text>
               <SmallButton
-                label={recordingQuestionId === q.id ? '⏺ Recording… tap to send' : '🎤 Answer by voice'}
+                label={recordingQuestionId === q.id ? s.recording : sendingId === q.id ? s.sending : DEMO ? s.demoAnswer : s.answerVoice}
+                disabled={sendingId !== null || (recordingQuestionId !== null && recordingQuestionId !== q.id)}
                 onPress={() =>
                   recordingQuestionId === q.id
                     ? finishVoiceAnswer(q.id)
                     : startVoiceAnswer(q.id)
                 }
               />
+              {(recordingQuestionId === q.id || sendingId === q.id) && <VoiceBars />}
+              {questionError?.id === q.id && <Text style={styles.error}>{questionError.message}</Text>}
               <View style={styles.row}>
                 <TextInput
                   style={styles.input}
-                  placeholder="Type Mak's answer…"
+                  placeholder={s.answerPlaceholder}
+                  placeholderTextColor={colors.muted}
                   value={typedAnswers[q.id] ?? ''}
                   onChangeText={(v) => setTypedAnswers((prev) => ({ ...prev, [q.id]: v }))}
                 />
-                <SmallButton label="Send" onPress={() => answerByTyping(q.id)} />
+                <SmallButton label={s.send} disabled={sendingId !== null} onPress={() => answerByTyping(q.id)} />
               </View>
             </View>
           ))}
-        </View>
+        </Appear>
       )}
 
-      <Text style={styles.section}>Ingredients</Text>
+      <Text style={styles.section}>{s.ingredients}</Text>
       {recipe.ingredients.map((i) => (
-        <View key={i.id} style={styles.item}>
+        <Pop key={i.id} on={i.provenance === 'voice_confirmed'} style={[styles.item, i.provenance === 'voice_confirmed' && styles.confirmed]}>
           <View style={styles.itemRow}>
             <Text style={styles.qty}>{i.quantity ?? '—'}</Text>
             <Text style={styles.body}>{i.name}</Text>
           </View>
           {i.note && <Text style={styles.note}>{i.note}</Text>}
           <ProvenanceBadge provenance={i.provenance} />
-        </View>
+        </Pop>
       ))}
 
-      <Text style={styles.section}>Steps</Text>
-      {recipe.steps.map((s, n) => (
-        <View key={s.id} style={styles.item}>
+      <Text style={styles.section}>{s.steps}</Text>
+      {recipe.steps.map((step, n) => (
+        <Pop key={step.id} on={step.provenance === 'voice_confirmed'} style={[styles.item, step.provenance === 'voice_confirmed' && styles.confirmed]}>
           <Text style={styles.body}>
-            {n + 1}. {s.text}
+            {n + 1}. {step.text}
           </Text>
-          {s.note && <Text style={styles.note}>{s.note}</Text>}
-          <ProvenanceBadge provenance={s.provenance} />
-        </View>
+          {step.note && <Text style={styles.note}>{step.note}</Text>}
+          <ProvenanceBadge provenance={step.provenance} />
+        </Pop>
       ))}
 
       <View style={styles.toggleRow}>
-        <Text style={styles.body}>Show original page</Text>
+        <Text style={styles.body}>{s.showOriginal}</Text>
         <Switch value={showOriginal} onValueChange={setShowOriginal} />
       </View>
       {showOriginal &&
@@ -155,10 +168,8 @@ export function RecipeDetail({ id, onBack }: { id: string; onBack: () => void })
             resizeMode="contain"
           />
         ) : (
-          <Text style={styles.note}>No page image stored.</Text>
+          <Text style={styles.note}>{s.noImage}</Text>
         ))}
-
-      {error ? <Text style={styles.error}>{error}</Text> : null}
     </ScrollView>
   );
 }
@@ -178,7 +189,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
     minWidth: 90,
   },
-  note: { fontSize: 16, color: colors.muted, fontStyle: 'italic' },
+  note: { fontSize: 16, color: colors.muted },
   item: {
     backgroundColor: colors.card,
     ...border,
@@ -187,7 +198,8 @@ const styles = StyleSheet.create({
     gap: 6,
     ...keycap,
   },
-  itemRow: { flexDirection: 'row', gap: 8 },
+  confirmed: { backgroundColor: '#E6FAEF' },
+  itemRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   questionBox: {
     backgroundColor: colors.butter,
     ...border,
@@ -196,8 +208,9 @@ const styles = StyleSheet.create({
     gap: 10,
     ...keycap,
   },
-  questionHeading: { fontSize: t.body, fontWeight: '800', color: colors.ink },
-  question: { gap: 6 },
+  questionHeading: { fontSize: t.body, fontWeight: '800', color: colors.muted },
+  questionText: { fontSize: t.large, fontWeight: '700', color: colors.ink },
+  question: { gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   input: {
     backgroundColor: colors.card,

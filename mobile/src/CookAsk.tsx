@@ -1,14 +1,26 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ask, listRecipes } from './api';
+import { StatusBadge } from './badges';
+import { DEMO } from './demo';
+import { Appear, VoiceBars } from './motion';
 import { playAnswerAudio, usePushToTalk } from './recording';
+import { s } from './strings';
 import { Button, SmallButton } from './ui';
 import { border, colors, keycap, text as t } from './theme';
 import type { Recipe } from './types';
 
 const CACHE_KEY = 'last_recipes';
+
+/** The first tag is the cuisine (see the structure prompt in backend/app/graph.py). */
+const CUISINE: Record<string, { icon: string; color: string }> = {
+  Chinese: { icon: '🥟', color: colors.marigold },
+  Malay: { icon: '🍚', color: colors.mint },
+  Indian: { icon: '🍛', color: colors.lavender },
+};
+const OTHER = { icon: '🍲', color: colors.butter };
 
 export function CookAsk({ onOpenRecipe }: { onOpenRecipe: (id: string) => void }) {
   const [recipes, setRecipes] = useState<Recipe[]>([]);
@@ -44,20 +56,21 @@ export function CookAsk({ onOpenRecipe }: { onOpenRecipe: (id: string) => void }
       setAnswer({ answer: res.answer, transcript: res.transcript, audioBase64: res.audio_base64 });
       if (res.audio_base64) replayRef.current = playAnswerAudio(res.audio_base64).replay;
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not ask. Please try again.');
+      setError(e instanceof Error ? e.message : s.errorAsk);
     } finally {
       setBusy(false);
     }
   }
 
   async function askByVoice() {
+    if (DEMO) return sendQuestion({});
     if (recording) {
       setRecording(false);
       try {
         const uri = await end();
         await sendQuestion({ audioUri: uri });
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Recording failed.');
+        setError(e instanceof Error ? e.message : s.errorRecord);
       }
       return;
     }
@@ -66,29 +79,33 @@ export function CookAsk({ onOpenRecipe }: { onOpenRecipe: (id: string) => void }
       await begin();
       setRecording(true);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not record audio.');
+      setError(e instanceof Error ? e.message : s.errorRecord);
     }
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.wrap}>
-      <Text style={styles.heading}>Cook & Ask</Text>
-      <Text style={styles.body}>Tap the mic, ask Mak's question out loud, tap again to hear the answer.</Text>
+    <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
+      <Text style={styles.heading}>{s.cookTab} {s.cookTabZh}</Text>
+      <Text style={styles.body}>{DEMO ? s.demoAskHint : s.askHint}</Text>
+      {!DEMO && <Text style={styles.body}>{s.askHintZh}</Text>}
       <Button
-        label={recording ? '⏺ Listening… tap to ask' : busy ? 'Thinking…' : '🎤 Ask by voice'}
+        label={recording ? s.listening : busy ? s.thinking : DEMO ? s.demoAsk : s.askVoice}
         onPress={askByVoice}
         disabled={busy}
-        color={colors.marigold}
+        color={recording ? colors.mint : colors.marigold}
       />
+      {(recording || busy) && <VoiceBars />}
       <View style={styles.row}>
         <TextInput
           style={styles.input}
-          placeholder="Or type a question…"
+          placeholder={s.askPlaceholder}
+          placeholderTextColor={colors.muted}
           value={question}
           onChangeText={setQuestion}
         />
         <SmallButton
-          label="Ask"
+          label={s.ask}
+          disabled={busy}
           onPress={() => {
             if (question.trim()) sendQuestion({ text: question.trim() });
           }}
@@ -96,23 +113,40 @@ export function CookAsk({ onOpenRecipe }: { onOpenRecipe: (id: string) => void }
       </View>
 
       {answer && (
-        <View style={styles.answerBox}>
-          <Text style={styles.answerLabel}>You asked:</Text>
+        <Appear style={styles.answerBox}>
+          <Text style={styles.answerLabel}>{s.youAsked}</Text>
           <Text style={styles.body}>{answer.transcript}</Text>
-          <Text style={styles.answerLabel}>Answer:</Text>
+          <Text style={styles.answerLabel}>{s.answer}</Text>
           <Text style={styles.answer}>{answer.answer}</Text>
           {replayRef.current && (
-            <SmallButton label="🔊 Play again" onPress={() => replayRef.current?.()} />
+            <SmallButton label={s.playAgain} onPress={() => replayRef.current?.()} />
           )}
-        </View>
+        </Appear>
       )}
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
-      <Text style={styles.heading2}>Family vault</Text>
-      {recipes.length === 0 && <Text style={styles.body}>No recipes yet. Scan a page first.</Text>}
-      {recipes.map((r) => (
-        <SmallButton key={r.id} label={`${r.title}${r.status === 'verified' ? '  ✓' : '  …'}`} onPress={() => onOpenRecipe(r.id)} />
-      ))}
+      <Text style={styles.heading2}>{s.vault}</Text>
+      {recipes.length === 0 && <Text style={styles.body}>{s.empty}</Text>}
+      {recipes.map((r, n) => {
+        const cuisine = CUISINE[r.tags[0]] ?? OTHER;
+        return (
+          <Appear key={r.id} delay={Math.min(n, 6) * 70}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => onOpenRecipe(r.id)}
+              style={({ pressed }) => [styles.recipe, pressed && { transform: [{ translateY: 3 }] }]}
+            >
+              <View style={[styles.dish, { backgroundColor: cuisine.color }]}>
+                <Text style={styles.dishIcon}>{cuisine.icon}</Text>
+              </View>
+              <View style={styles.recipeText}>
+                <Text style={styles.recipeTitle}>{r.title}</Text>
+                <StatusBadge status={r.status} />
+              </View>
+            </Pressable>
+          </Appear>
+        );
+      })}
     </ScrollView>
   );
 }
@@ -140,7 +174,12 @@ const styles = StyleSheet.create({
     gap: 6,
     ...keycap,
   },
-  answerLabel: { fontSize: 14, fontWeight: '800', color: colors.muted },
+  recipe: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.card, ...border, borderRadius: 14, padding: 12, ...keycap },
+  dish: { width: 60, height: 60, borderRadius: 30, ...border, alignItems: 'center', justifyContent: 'center' },
+  dishIcon: { fontSize: 30 },
+  recipeText: { flex: 1, gap: 6 },
+  recipeTitle: { fontSize: 20, fontWeight: '800', color: colors.ink },
+  answerLabel: { fontSize: 16, fontWeight: '800', color: colors.muted },
   answer: { fontSize: t.large, fontWeight: '700', color: colors.ink },
   error: { fontSize: t.body, color: '#B42318', fontWeight: '600' },
 });

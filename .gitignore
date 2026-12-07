@@ -1,0 +1,31 @@
+# secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.jks
+*.keystore
+*service-account*.json
+
+# python
+.venv/
+__pycache__/
+.pytest_cache/
+backend/.data/
+
+# node / expo
+node_modules/
+.expo/
+mobile/android/
+mobile/ios/
+*.apk
+*.aab
+
+# private material (family photos, raw footage, internal checklist)
+private/
+SUBMISSION_GUIDEBOOK.md
+
+# misc
+.DS_Store
+*.log

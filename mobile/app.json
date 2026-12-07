@@ -1,0 +1,45 @@
+{
+  "expo": {
+    "name": "Mak's Buku",
+    "slug": "maks-buku",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.nathanyap.maksbuku"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Mak's Buku needs the microphone so Mak can ask and answer by voice."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Mak's Buku needs the camera to photograph recipe pages.",
+          "photosPermission": "Mak's Buku needs your photos to pick a recipe page."
+        }
+      ],
+      "expo-asset"
+    ],
+    "experiments": {
+      "baseUrl": "/maks-buku"
+    }
+  }
+}

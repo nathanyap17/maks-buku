@@ -27,7 +27,7 @@ mobile/    Expo SDK 57 + TypeScript: the Android app (the product); also runs in
 landing/   Source of the landing page (static HTML), maintained by CC
 docs/      What GitHub Pages serves. Published by CC only; never edit.
 planning/  Plan, contracts, handoff log
-scripts/   Helper scripts. build-dishes.py and build-sounds.py generate the drawings and sounds. deploy-*.ps1 is for CC only.
+scripts/   Helper scripts. build-dishes.py and build-sounds.py generate the drawings and sounds; build-brand.py makes every logo, icon and the banner from brand/. deploy-*.ps1 is for CC only.
 ```
 
 ## Commands (PowerShell, from the repo root)

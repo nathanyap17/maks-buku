@@ -69,7 +69,7 @@ Approved by Nathan on 7 Dec. Log one handoff entry when done.
 
 First fix item E (Android uploads, see `HANDOFF.md`); without it scan and voice fail in the APK.
 `npx expo prebuild --platform android`, then `gradlew assembleRelease` with `EXPO_PUBLIC_API_URL=https://maks-buku-api-253345532556.asia-southeast1.run.app` set in the same shell. Without it the APK calls `localhost` and nothing works. **Gradle does not notice a changed address or flag:** delete `%TEMP%\metro-cache` and run `gradlew :app:createBundleReleaseJsAndAssets --rerun :app:assembleRelease`, then check the address is inside the bundle.
-Smoke build on 7 Dec succeeded in place (empty app, arm64 only, `-PreactNativeArchitectures=arm64-v8a`, about 3 min). If adding libraries causes Windows path-length errors: map a short drive (`subst M: <repo>`) and build in `M:\mobile\android`. This is now needed. Close the emulator first: the compiler runs out of memory beside it. CC attaches it to a GitHub Release as `maks-buku.apk`.
+Smoke build on 7 Dec succeeded in place (empty app, arm64 only, `-PreactNativeArchitectures=arm64-v8a`, about 3 min). If adding libraries causes Windows path-length errors: map a short drive (`subst M: <repo>`) and build in `M:\mobile\android`. This is now needed. After `prebuild --clean`, first run `gradlew generateCodegenArtifactsFromSchema` from the normal path, or the two drives clash. Close the emulator first: the compiler runs out of memory beside it. CC attaches it to a GitHub Release as `maks-buku.apk`.
 **Done when:** on a real phone over mobile data: take a photo and scan it, answer a Quick Check by voice, ask by voice and hear the reply.
 
 ## Stage 5: Mak session (Nathan)
@@ -86,7 +86,7 @@ _(filled after testing)_
 
 ## Stage 7: Submission (Nathan, CC assists)
 
-- [ ] README: landing page, APK download, architecture, models used, APK steps, third-party credits, "Built with ILMUcode for the ILMUcode: Jom Bina Hackathon"
+- [x] README: landing page, APK download, architecture, models used, APK steps, third-party credits, "Built with ILMUcode for the ILMUcode: Jom Bina Hackathon"
 - [ ] Video ≤ 1:55 (script: guidebook §4, edited to match what was built)
 - [ ] Proof of real use; blur personal details
 - [ ] Incognito smoke test, then submit, screenshot confirmation

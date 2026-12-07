@@ -194,3 +194,8 @@ Not done / known issues:
 - A book is tied to its phone. There is no way to move it yet.
 - Published with Nathan's approval: API revision 00003, release v1.1.0 (versionCode 3), landing page and `/app/`. The two recipes saved by the old app got `kitchen_id: ""`. Recipes saved by an app without kitchens still get it automatically.
 - Live check with a made-up page: scan, edit, friends, share, copy, question, web search (22 s), adapt, delete. All passed and the test data was removed. Next APK: versionCode 4.
+
+### CC note, 8 Dec: logo, banner, README and app 1.1.1 (Nathan's request)
+- **Logo:** `brand/mum.svg` is the only source. `scripts/build-brand.py` makes the app icons, `mobile/src/mum.ts`, the landing logo and the README banner. Never edit those by hand.
+- **App:** new icon, launch screen (`expo-splash-screen`), and Mum on the Recipes header and shared cards. Opened in the emulator offline; not yet on a real phone.
+- Published with Nathan's approval: release v1.1.1 (versionCode 4), site and README. The API did not change. Next APK: versionCode 5.

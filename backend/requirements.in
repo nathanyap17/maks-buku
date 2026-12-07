@@ -10,3 +10,4 @@ google-cloud-storage
 pillow
 httpx
 pytest
+piexif

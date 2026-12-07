@@ -422,7 +422,7 @@ footer :focus-visible { outline-color: #fff; }
       <div class="reasons">
         <div><h3>Mum is the only copy</h3><p>Recipes pass down through a notebook, a phone call or a guess. There is no one place to keep them, whatever the cuisine.</p></div>
         <div><h3>Families live apart</h3><p>Children move away to study and work. They cook from their phones and can't stand beside her to watch.</p></div>
-        <div><h3>AI now speaks like us</h3><p>ILMU, built in Malaysia by YTL AI Labs, handles Mandarin, English and Malay, even mixed in one sentence.</p></div>
+        <div><h3>AI now speaks like us</h3><p>ILMU, built in Malaysia by YTL AI Labs, understands Mandarin, English and Malay. Mak's Buku adds a check for sentences that mix them, and shows what it heard so she can correct it.</p></div>
       </div>
     </div>
   </section>
@@ -471,7 +471,7 @@ footer :focus-visible { outline-color: #fff; }
       <div class="reasons">
         <div><h3>Send it as a card</h3><p>Choose a tablecloth, add a message, and send the recipe as a link or a picture. Anyone can open the link without the app.</p></div>
         <div><h3>Join kitchens</h3><p>Swap a six-character code with family or friends, then read and save each other's recipes.</p></div>
-        <div><h3>Change anything</h3><p>Rename the dish, fix an amount, reorder the steps or add a note. Edited lines are marked, and her page photo never changes.</p></div>
+        <div><h3>Change anything</h3><p>Rename the dish, fix an amount, reorder the steps, or add your own photo of it. Edited lines are marked, and her page photo never changes.</p></div>
       </div>
       <div class="actions"><a class="btn" href="./app/">Try the browser prototype</a><span>Uses sample recipes. Nothing is saved.</span></div>
     </div>
@@ -497,13 +497,13 @@ footer :focus-visible { outline-color: #fff; }
         <div class="models">
           <div class="node" data-n="vision"><h3>ILMU Vision</h3><p>Reads handwriting</p></div>
           <div class="node" data-n="chat"><h3>ILMU chat</h3><p>Sorts, questions and answers</p></div>
-          <div class="node" data-n="asr"><h3>ILMU speech-to-text</h3><p>Hears mixed languages</p></div>
+          <div class="node" data-n="asr"><h3>ILMU speech-to-text</h3><p>Hears Mandarin, English and Malay</p></div>
           <div class="node" data-n="tts"><h3>ILMU text-to-speech</h3><p>Says the reply</p></div>
           <div class="node" data-n="search"><h3>ILMU web search</h3><p>Finds recipe websites</p></div>
         </div>
         <div class="stores">
           <div class="node" data-n="db"><h3>Firestore</h3><p>Recipes, and who confirmed what</p></div>
-          <div class="node" data-n="bucket"><h3>Cloud Storage</h3><p>Page photos, location removed</p></div>
+          <div class="node" data-n="bucket"><h3>Cloud Storage</h3><p>Photos, location removed</p></div>
         </div>
       </div>
       <ol class="story" id="story"></ol>
@@ -530,16 +530,16 @@ footer :focus-visible { outline-color: #fff; }
         <dl class="tiers">
           <div class="tier" style="--i:1;--c:var(--butter)"><dt>App</dt><dd>React Native with Expo and TypeScript, built locally as an Android APK</dd></div>
           <div class="tier" style="--i:2;--c:#BFE3F7"><dt>API</dt><dd>Python and FastAPI, with LangGraph running the scan and web search steps</dd></div>
-          <div class="tier" style="--i:3;--c:var(--lavender)"><dt>AI</dt><dd>Reads with <code>ilmu-vision-v1.3</code>, thinks with <code>ilmu-v3.1</code>, hears with <code>ilmu-asr-v4.2</code>, speaks with <code>ilmu-tts-v2.1</code> and searches with <code>ilmu-glm-5.3-flash</code></dd></div>
-          <div class="tier" style="--i:4;--c:var(--mint)"><dt>Data</dt><dd>Firestore for recipes, and a private Cloud Storage bucket for page photos</dd></div>
+          <div class="tier" style="--i:3;--c:var(--lavender)"><dt>AI</dt><dd>Reads with <code>ilmu-vision-v1.3</code>, thinks with <code>ilmu-v3.1</code>, hears with <code>ilmu-asr-v4.2</code>, helps untangle mixed speech with <code>ilmu-glm-5.3</code>, speaks with <code>ilmu-tts-v2.1</code> and searches with <code>ilmu-glm-5.3-flash</code></dd></div>
+          <div class="tier" style="--i:4;--c:var(--mint)"><dt>Data</dt><dd>Firestore for recipes, and a private Cloud Storage bucket for photos</dd></div>
           <div class="tier" style="--i:5;--c:var(--marigold)"><dt>Hosting</dt><dd>Google Cloud Run in Singapore, and GitHub Pages for this page</dd></div>
         </dl>
       </div>
       <dl class="specs">
-        <div><dt>Languages</dt><dd>Mandarin, English, Malay and mixed</dd></div>
+        <div><dt>Languages spoken</dt><dd>Mandarin, English and Malay. Mixed sentences work less reliably.</dd></div>
+        <div><dt>Languages on screen</dt><dd>English, Chinese and Malay</dd></div>
         <div><dt>Questions per page</dt><dd>Up to 3</dd></div>
         <div><dt>Page photo</dt><dd>Up to 8 MB, resized to 2,000 px</dd></div>
-        <div><dt>Voice recording</dt><dd>Up to 10 MB</dd></div>
       </dl>
       <p class="note">Built with ILMUcode, with Claude Code for setup, review, language support, the web search, sharing and settings features, this page and deployment.</p>
     </div>
@@ -663,7 +663,7 @@ const LINKS = ['phone', 'vision', 'chat', 'asr', 'tts', 'search', 'db', 'bucket'
 const FLOWS = {
   scan: [['phone', 1, 'The phone sends the page photo.'], ['vision', 0, 'ILMU Vision copies out the handwriting.'], ['chat', 0, 'ILMU sorts it into a recipe, then writes up to three questions.'], ['bucket', 0, 'The photo is saved without location data.'], ['db', 0, 'The recipe is saved.'], ['phone', 0, 'The recipe and questions appear on the phone.']],
   answer: [['phone', 1, 'The phone sends her recorded answer.'], ['asr', 0, 'ILMU turns her speech into text.'], ['chat', 0, 'ILMU picks out just the amount, in her words.'], ['db', 0, 'Only that one field is updated and marked as hers.'], ['phone', 0, 'The recipe on the phone is now complete.']],
-  ask: [['phone', 1, 'The phone sends her question.'], ['db', 0, 'The API gets the saved recipes.'], ['asr', 0, 'ILMU turns her speech into text.'], ['chat', 0, 'ILMU answers from those recipes only, in her language.'], ['tts', 0, 'ILMU says the answer.'], ['phone', 0, 'She hears it at the stove.']],
+  ask: [['phone', 1, 'The phone sends her question.'], ['db', 0, 'The API gets the saved recipes.'], ['asr', 0, 'ILMU turns her speech into text.'], ['chat', 0, 'If words look misheard, ILMU tries to put them right. Then it answers from those recipes only, in her language.'], ['tts', 0, 'ILMU says the answer.'], ['phone', 0, 'She hears it at the stove.']],
   scout: [['phone', 1, 'The phone sends the dish and what she wants to try.'], ['db', 0, 'The API gets her recipe.'], ['search', 0, 'ILMU searches recipe websites. Only the dish, main ingredients and her wish are sent.'], ['chat', 0, 'The API drops any link the search did not return, and ILMU compares the rest with her recipe.'], ['phone', 0, 'She sees hers and theirs side by side.']],
 };
 function wire() {

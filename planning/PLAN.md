@@ -52,7 +52,7 @@ Strategy: **core loop first**. A working scan → clarify → ask → vault beat
 
 Approved by Nathan on 7 Dec. Log one handoff entry when done.
 
-1. **Labels.** Done by CC on 7 Dec: the real user is Nathan's mother, who speaks Mandarin and English, so all app text is English with Simplified Chinese in `mobile/src/strings.ts`. This replaces the Bahasa Melayu plan.
+1. **Labels.** Done by CC on 7 Dec: the real user is Nathan's mother, who speaks Mandarin and English, so all app text is English with Simplified Chinese in `mobile/src/strings.ts`. This replaces the Bahasa Melayu plan. On 8 Dec Malay was added as a third display language.
 2. **Explore: search and cuisine filter.** Done by CC on 7 Dec. Filter on the phone over title, tags and ingredient names; no new endpoint. The structure prompt already puts one cuisine first in `tags`: `Chinese`, `Malay`, `Indian`, `Nyonya`, `Sabah`, `Sarawak`, `Other`. Show those as filter chips with Chinese labels. No data model change.
 3. **Share a recipe.** Done by CC on 7 Dec, as a card with a public link or a picture. First idea: a button on recipe detail that opens the Android share sheet (React Native `Share`) with the recipe as readable text: title, ingredients, steps, then the landing page link. The receiver can read it in WhatsApp without installing anything.
 4. **Landing page.** Done by CC on 7 Dec at Nathan's request (`landing/`), with a hardcoded prototype at `/app/`. Do not rebuild it. New app features should keep working in the prototype (`mobile/src/demo.ts`).

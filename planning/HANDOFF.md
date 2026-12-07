@@ -199,3 +199,19 @@ Not done / known issues:
 - **Logo:** `brand/mum.svg` is the only source. `scripts/build-brand.py` makes the app icons, `mobile/src/mum.ts`, the landing logo and the README banner. Never edit those by hand.
 - **App:** new icon, launch screen (`expo-splash-screen`), and Mum on the Recipes header and shared cards. Opened in the emulator offline; not yet on a real phone.
 - Published with Nathan's approval: release v1.1.1 (versionCode 4), site and README. The API did not change. Next APK: versionCode 5.
+
+---
+## 2026-12-08 ~02:00 | v1.2.0: pictures, Malaysian speech, Malay display (written by CC at Nathan's request) | READY FOR REVIEW
+Done:
+- Own photo for each dish, and a profile picture (photo, Mum or any drawing). Endpoints in `API_CONTRACT.md`.
+- Malay display language, including server error messages (`X-Lang: ms`).
+- Ask: prompt covers Mandarin, Malay, English and mixes. `speech.py` listens twice, checks for odd words and tries to repair them (6 s limit). "Heard wrong? Fix it" puts the transcript in the text box.
+- Fixed: on Android, private pictures were requested without the kitchen key, so the server refused them. v1.1.x has this code in the original-page view. The app now downloads them itself (`privateImage` in `api.ts`).
+Speech tests (computer-made voices only):
+- One language per sentence: nearly perfect.
+- 20 new heavily mixed sentences in an unused voice: about 5 fully right. A repair can also put in a wrong word, so the app shows the transcript.
+- Tried and dropped: a list of known mishearings from four voices. It did not carry over to a fifth.
+Not done / known issues:
+- No real voice, real phone or real handwriting tested.
+- Release order: API first, then the APK, because the new app needs the new endpoints.
+CC verdict (8 Dec): **OK to publish, approved by Nathan.** pytest 54 passed, `tsc` clean, no keys or email addresses in the changed files.

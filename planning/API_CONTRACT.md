@@ -18,13 +18,15 @@ Recipe {
   "created_at": "ISO-8601",
   "kitchen_id": "",                 // "" = saved by an app without kitchens: visible to everyone
   "dish": "noodles",                // drawing name, see backend/app/dishes.json
+  "photo": "",                      // "" = show the drawing; otherwise changes with every new photo of the dish
   "from_name": "",                  // whose kitchen it was copied from
   "sources": ["https://..."],       // websites an adapted version borrowed from
   "share_id": "", "share_style": "market", "share_message": "",   // style: market | picnic | night
   "mine": true, "kitchen_name": ""  // added to responses: is it yours, and which friend's it is
 }
 // provenance: "handwritten" | "voice_confirmed" | "edited" | "online"
-Kitchen { "id", "name", "code", "friends": [{ "id", "name" }] }
+// avatar: drawing used as profile picture, "" = the mum from the logo. photo: "" = show the avatar
+Kitchen { "id", "name", "avatar", "photo", "code", "friends": [{ "id", "name", "avatar", "photo" }] }
 ```
 
 ## Kitchens
@@ -39,18 +41,22 @@ One per phone, no sign-up. `POST /api/kitchens` returns a secret `key` once; the
 | `GET /api/recipes` | | `{"recipes":[Recipe]}` newest first |
 | `GET /api/recipes/{id}` | | `Recipe` |
 | `GET /api/recipes/{id}/image` | | original page image bytes |
+| `GET /api/recipes/{id}/photo` | | photo of the dish, for anyone who can see the recipe |
+| `PUT`, `DELETE /api/recipes/{id}/photo` | multipart `image` (same limits as scan); own recipes only | `Recipe` |
 | `POST /api/recipes/scan` | multipart `image` (jpeg/png/webp, ≤8 MB) | `Recipe` |
 | `POST /api/recipes/{id}/clarify` | multipart `question_id` + `audio` **or** `text` | `{"transcript":"...","recipe":Recipe}` |
 | `POST /api/recipes/ask` | multipart `audio` **or** `text`, optional `recipe_id` | `{"transcript":"...","answer":"...","recipe_id":"...\|null","audio_base64":"...","audio_mime":"audio/mpeg"}` |
-| `POST /api/scout` | multipart `recipe_id` **or** `dish`, optional `text` or `audio` (the wish), `lang` (`both`, `en`, `zh`) | `{"dish","wish","summary","queries":[],"versions":[{"url","site","title","style","facts":[],"differences":[{"topic","mine","theirs","effect","change"}]}]}` |
+| `POST /api/scout` | multipart `recipe_id` **or** `dish`, optional `text` or `audio` (the wish), `lang` (`both`, `en`, `zh`, `ms`) | `{"dish","wish","summary","queries":[],"versions":[{"url","site","title","style","facts":[],"differences":[{"topic","mine","theirs","effect","change"}]}]}` |
 | `POST /api/recipes/{id}/adapt` | `{"changes":["..."]}` (1 to 8) | `Recipe` preview, not saved |
 | `POST /api/recipes/{id}/versions` | edited recipe + `sources` | the new `Recipe`; the original is untouched |
 | `PUT /api/recipes/{id}` | `{title, tags, dish, ingredients, steps}`; a line with an empty `id` is new | `Recipe`; changed lines become `edited` |
 | `DELETE /api/recipes/{id}` | own recipes only | |
-| `POST /api/recipes/copy` | `{"recipe_id"}` or `{"share_id"}` | the copy in your book. An old-app recipe is moved, not copied |
+| `POST /api/recipes/copy` | `{"recipe_id"}` or `{"share_id"}` | the copy in your book, with its own copy of the dish photo. An old-app recipe is moved, not copied |
 | `POST`, `DELETE /api/recipes/{id}/share` | `{"style","message"}` | `{"url","recipe"}`; delete ends the link |
-| `GET /api/shared/{share_id}` | | public fields only: no notes, no page photo |
-| `POST /api/kitchens`, `GET`/`PUT /api/kitchens/me` | `{"name"}` | `{"key","kitchen"}`, then `Kitchen` |
+| `GET /api/shared/{share_id}` | | public fields only: no notes, no page photo. The dish photo is at `/r/{share_id}/photo` while the recipe is shared |
+| `POST /api/kitchens`, `GET`/`PUT /api/kitchens/me` | `{"name"}`; `PUT` also takes `avatar`, which replaces a photo | `{"key","kitchen"}`, then `Kitchen` |
+| `PUT /api/kitchens/me/photo` | multipart `image` | `Kitchen`. Cropped to a 512 px square |
+| `GET /api/kitchens/{id}/photo` | | profile photo, for that kitchen and its friends only |
 | `POST /api/kitchens/me/friends` | `{"code"}` | `Kitchen`. Joining works both ways, 20 friends at most |
 | `DELETE /api/kitchens/me/friends/{id}` | | `Kitchen` with a new code |
 
@@ -58,7 +64,7 @@ Web pages for people without the app: `GET /r/{share_id}`, `GET /join/{code}` an
 
 Audio uploads: `m4a`, `wav`, `webm`, `mp3`, ≤10 MB.
 
-Errors: `{"detail":"plain message the app can show"}` with 400, 401, 403, 404, 413, 422, 429 or 502 (ILMU failed). Never leak keys or stack traces.
+Errors: `{"detail":"plain message the app can show"}` with 400, 401, 403, 404, 413, 422, 429 or 502 (ILMU failed). With the header `X-Lang: ms` the message is in Malay (`backend/app/malay.py`). Never leak keys or stack traces.
 
 If TTS fails, still return the answer with `audio_base64: null`.
 
@@ -69,6 +75,7 @@ If TTS fails, still return the answer with `audio_base64: null`.
 | `ILMU_API_KEY` | none (required for real calls) |
 | `ILMU_BASE_URL` | `https://api.ilmu.ai/v1` |
 | `MODEL_VISION` / `MODEL_CHAT` / `MODEL_ASR` / `MODEL_TTS` | `ilmu-vision-v1.3` / `ilmu-v3.1` / `ilmu-asr-v4.2` / `ilmu-tts-v2.1` |
+| `MODEL_REPAIR` | `ilmu-glm-5.3` (misheard words in mixed speech, see `backend/app/speech.py`) |
 | `STORE` | `local` |
 | `GCP_PROJECT` | `sfws-jbh-ilmu-workspace-26` |
 | `GCS_BUCKET` | `sfws-jbh-ilmu-workspace-26-scans` |

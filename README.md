@@ -12,7 +12,7 @@
 
 Mum writes "soy sauce 少许", just a little. How much is a little?
 
-**Mak's Buku** is an Android app that reads a mother's handwritten recipe book, asks her about the vague parts, and answers out loud while she cooks. It works in Mandarin, English, Malay, or a mix of them in one sentence. "Mak" is Malay for mother, and "buku" is book.
+**Mak's Buku** is an Android app that reads a mother's handwritten recipe book, asks her about the vague parts, and answers out loud while she cooks. It works in Mandarin, English and Malay, and tries to follow sentences that mix them. "Mak" is Malay for mother, and "buku" is book.
 
 > Built with ILMUcode for the ILMUcode: Jom Bina Hackathon, December 2026, by Nathan Yap Jia De.
 
@@ -30,6 +30,8 @@ Mum writes "soy sauce 少许", just a little. How much is a little?
 | **See how others cook it** | Searches recipe websites, links each one, and compares it with her recipe. Changes she likes are saved as a new version, and her original stays. |
 | **Send it as a card** | Shares a recipe as a link or a picture, on one of three tablecloths. The link opens without the app. |
 | **Join kitchens** | Swap a six-character code with family, then read and save each other's recipes. |
+| **Use your own pictures** | Add a photo of the dish, or keep its drawing. Choose a profile picture for your kitchen too. |
+| **Pick a language** | Shows its buttons and messages in English, Chinese, Malay, or English and Chinese together. |
 | **Change anything** | Edit, add, remove or reorder any line. Each line shows where it came from: her page, her voice, an edit or a website. |
 
 ## Install on Android
@@ -54,7 +56,7 @@ flowchart LR
   end
   ilmu["ILMU models<br/>vision, chat, speech, web search"]
   db[("Firestore<br/>recipes, kitchens")]
-  photos[("Cloud Storage<br/>page photos")]
+  photos[("Cloud Storage<br/>photos")]
   app <--> api
   api --> ilmu
   scan --> ilmu
@@ -77,6 +79,7 @@ Follow one line of the page:
 | `ilmu-vision-v1.3` | Reads the handwritten page |
 | `ilmu-v3.1` | Sorts recipes, writes questions, answers and compares |
 | `ilmu-asr-v4.2` | Turns speech into text |
+| `ilmu-glm-5.3` | Tries to put back words misheard in mixed-language speech |
 | `ilmu-tts-v2.1` | Speaks the questions and answers |
 | `ilmu-glm-5.3-flash` | Searches the web for recipes |
 
@@ -90,9 +93,10 @@ Follow one line of the page:
 
 - Each phone has its own recipe book, opened by a secret key kept on that phone. The server stores only a hash of the key.
 - Recipes are visible to your kitchen and the kitchens you join. Recipes saved with version 1.0.0 stay visible to everyone until someone saves them to their book.
-- Anyone with a share link can read that recipe. The page photo and her spoken notes are left out.
-- Location data is removed from page photos before they are stored.
-- Photos, recordings and text are sent to ILMU for processing. For Ideas, the dish name, main ingredients and request also go to a web search provider.
+- Anyone with a share link can read that recipe. It includes your photo of the dish, if you added one. The page photo and her spoken notes are left out.
+- Only you and the kitchens you join can see your profile picture.
+- Location data is removed from every photo before it is stored.
+- Page photos, recordings and text are sent to ILMU for processing. For Ideas, the dish name, main ingredients and request also go to a web search provider.
 
 ## Run it yourself
 
@@ -162,13 +166,14 @@ cd mobile; npx tsc --noEmit
 This is an early version. It has been tested in an Android emulator and a browser, with sample pages and computer-made speech.
 
 - **Next:** real handwriting, real kitchens and real phones.
+- **Mixed speech is hit and miss.** Questions in one language come through almost perfectly. When languages are mixed in one sentence, words are often misheard: in our hardest test, about 5 of 20 sentences came out fully right. The app shows what it heard, and one tap lets you correct it. Typing a mixed question avoids this.
 - **Known limit:** a book is tied to its phone, so uninstalling the app can lose access to it.
 - **Later:** moving a book to a new phone, and Tamil.
 
 ## Credits
 
 - **AI models:** ILMU by YTL AI Labs. ILMU names and trademarks belong to their owners.
-- **Development:** ILMUcode wrote the first working version of the server and app. Claude Code did the setup, review and deployment, then the Mandarin and English support, the new layout, web search, sharing, friends, editing and settings, the landing page, the logo and this README.
+- **Development:** ILMUcode wrote the first working version of the server and app. Claude Code did the setup, review and deployment, then the Mandarin and English support, the new layout, web search, sharing, friends, editing, pictures, settings and the Malay display, the landing page, the logo and this README.
 - **App:** [Expo](https://expo.dev), [React Native](https://reactnative.dev), [react-native-svg](https://github.com/software-mansion/react-native-svg), [react-native-view-shot](https://github.com/gre/react-native-view-shot), [AsyncStorage](https://github.com/react-native-async-storage/async-storage) and [react-native-web](https://github.com/necolas/react-native-web).
 - **Server:** [FastAPI](https://fastapi.tiangolo.com), [LangGraph](https://github.com/langchain-ai/langgraph), [Pydantic](https://docs.pydantic.dev), [Pillow](https://python-pillow.org), [HTTPX](https://www.python-httpx.org), and the Google Cloud client libraries.
 - **Fonts:** Baloo 2, Atkinson Hyperlegible, Kalam and Long Cang, from Google Fonts.

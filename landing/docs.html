@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documentation | Mak's Buku</title>
+<meta name="description" content="How to install and use Mak's Buku, fix common problems, understand your privacy, and run the project yourself.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Baloo+2:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --canvas: #DFF1FC; --ink: #182232; --card: #FFFFFF; --marigold: #FBBF24; --mint: #80E2AF; --butter: #FDF0B8; --rule: #C5D3DF; --margin-red: #D9534F;
+  --display: "Baloo 2", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --body: "Atkinson Hyperlegible", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", Verdana, sans-serif;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--canvas); color: var(--ink); font: 1.125rem/1.6 var(--body); }
+h1, h2, h3 { font-family: var(--display); line-height: 1.15; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(2.5rem, 6vw, 3.75rem); font-weight: 800; letter-spacing: -0.02em; }
+h2 { font-size: 2.125rem; font-weight: 800; }
+h3 { font-size: 1.375rem; font-weight: 700; margin-top: 2.25rem; }
+h2, h3 { scroll-margin-top: 1.5rem; }
+p, ul, ol { margin: 0.75rem 0 0; max-width: 66ch; }
+ul, ol { padding-left: 1.5rem; }
+li + li { margin-top: 0.375rem; }
+a { color: inherit; text-underline-offset: 0.2em; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; border-radius: 4px; }
+.wrap { width: min(100% - 2.5rem, 70rem); margin-inline: auto; }
+.skip { position: absolute; left: -999rem; }
+.skip:focus { left: 1rem; top: 1rem; background: var(--card); padding: 0.5rem 1rem; z-index: 2; }
+.top { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; align-items: center; justify-content: space-between; padding-block: 1.25rem; }
+.brand { display: inline-flex; align-items: center; gap: 0.75rem; font: 800 1.75rem/1 var(--display); text-decoration: none; }
+.brand img { width: 3.5rem; height: auto; }
+.top nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; font-size: 1rem; }
+.top nav a { padding-block: 0.375rem; }
+.intro { padding-block: 2rem 3rem; }
+.intro p { font-size: 1.25rem; }
+.sheet { background: var(--card); border-block: 2px solid var(--ink); }
+.cols { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: clamp(2rem, 5vw, 4rem); }
+.toc { border-right: 2px solid var(--margin-red); padding-block: 3rem; }
+.toc nav { position: sticky; top: 1.5rem; }
+.toc strong { font: 700 1.25rem/1.2 var(--display); }
+.toc ul { list-style: none; padding: 0; font-size: 1rem; }
+.toc li + li { margin: 0; }
+.toc a { display: block; padding: 0.375rem 0; text-decoration: none; }
+.toc a:hover { text-decoration: underline; }
+main { padding-block: 3rem 5rem; min-width: 0; }
+section + section { margin-top: 4rem; }
+.btn { display: inline-block; margin-top: 1.25rem; padding: 0.75rem 1.5rem; border: 2px solid var(--ink); border-radius: 12px; background: var(--marigold); font: 700 1.25rem/1.3 var(--display); text-decoration: none; box-shadow: 0 4px 0 var(--ink); }
+.btn:active { transform: translateY(4px); box-shadow: none; }
+.note { background: var(--butter); padding: 0.875rem 1.125rem; border-radius: 8px; margin-top: 1.25rem; }
+.scroll { overflow-x: auto; margin-top: 1rem; }
+table { border-collapse: collapse; width: 100%; font-size: 1rem; }
+th, td { text-align: left; vertical-align: top; padding: 0.625rem 1rem 0.625rem 0; border-bottom: 1px solid var(--rule); }
+thead th { border-bottom: 2px solid var(--ink); }
+.badge { display: inline-block; background: var(--mint); border-radius: 6px; padding: 0 0.5rem; font-weight: 700; white-space: nowrap; }
+.badge.plain { background: var(--canvas); } .badge.ed { background: var(--butter); } .badge.web { background: #CBC3FA; }
+code { font: 0.9em/1.5 Consolas, Menlo, monospace; overflow-wrap: anywhere; }
+td code { white-space: nowrap; }
+pre { background: var(--ink); color: #fff; padding: 1rem 1.25rem; border-radius: 8px; overflow-x: auto; margin: 1rem 0 0; }
+pre code { overflow-wrap: normal; }
+footer { background: var(--ink); color: #fff; padding-block: 2.5rem; font-size: 1rem; }
+footer p { margin: 0; } footer :focus-visible { outline-color: #fff; }
+@media (max-width: 52rem) {
+  .cols { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .toc { border-right: 0; border-bottom: 2px solid var(--margin-red); padding-block: 2rem 1.25rem; }
+  .toc nav { position: static; } .toc ul { columns: 2; max-width: none; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the documentation</a>
+<header class="wrap top">
+  <a class="brand" href="./"><img src="logo.svg" width="56" height="59" alt="">Mak's Buku</a>
+  <nav aria-label="Site">
+    <a href="./">Home</a>
+    <a href="./app/">Browser prototype</a>
+    <a href="./#get">Get the app</a>
+    <a href="https://github.com/nathanyap17/maks-buku">GitHub</a>
+  </nav>
+</header>
+
+<div class="wrap intro">
+  <h1>Documentation</h1>
+  <p>Install Mak's Buku, scan your first page and learn what each part does. Developers will find the technical notes at the end.</p>
+</div>
+
+<div class="sheet"><div class="wrap cols">
+<div class="toc"><nav aria-label="On this page">
+  <strong>On this page</strong>
+  <ul>
+    <li><a href="#install">Install</a></li>
+    <li><a href="#scan">Scan a page</a></li>
+    <li><a href="#ask-mum">Ask Mum</a></li>
+    <li><a href="#find">Find and edit</a></li>
+    <li><a href="#ask">Ask while cooking</a></li>
+    <li><a href="#ideas">Ideas from the web</a></li>
+    <li><a href="#share">Share and friends</a></li>
+    <li><a href="#settings">Settings</a></li>
+    <li><a href="#problems">Fix a problem</a></li>
+    <li><a href="#privacy">Privacy</a></li>
+    <li><a href="#developers">For developers</a></li>
+  </ul>
+</nav></div>
+
+<main id="main">
+<section id="install">
+  <h2>Install</h2>
+  <p>You need an Android phone with a 64-bit ARM processor, which most current Android phones have, and an internet connection. There is no sign-up.</p>
+  <ol>
+    <li>On the phone, download the app with the button below.</li>
+    <li>Open the downloaded file. If Android asks, allow your browser to install apps.</li>
+    <li>Open Mak's Buku. Allow the camera and microphone when it asks for them.</li>
+  </ol>
+  <a class="btn" href="https://github.com/nathanyap17/maks-buku/releases/latest/download/maks-buku.apk">Download the APK (33 MB)</a>
+  <p>Not on Android? The <a href="./app/">browser prototype</a> shows the same screens with sample recipes. It saves nothing.</p>
+</section>
+
+<section id="scan">
+  <h2>Scan a page</h2>
+  <ol>
+    <li>Tap <strong>Scan</strong>, then <strong>Take photo</strong> or <strong>Choose photo</strong>.</li>
+    <li>Use one page per photo. Keep it flat, in good light, with all the writing in view.</li>
+    <li>Wait while the app reads the handwriting and sorts it into ingredients and steps.</li>
+    <li>Tap <strong>Open recipe</strong> and compare it with the page.</li>
+  </ol>
+  <p>The app keeps her own words, including pages that mix languages. It can misread handwriting, so check the amounts before you cook. Her original is always under <strong>Her page</strong>.</p>
+</section>
+
+<section id="ask-mum">
+  <h2>Ask Mum</h2>
+  <p>When an amount is missing or vague, such as <span lang="zh-Hans">少许</span> or <i lang="ms">agak-agak</i>, the recipe shows up to three questions for her.</p>
+  <ol>
+    <li>Tap <strong>Answer by voice</strong> and let her speak. Tap again to send. You can type the answer instead.</li>
+    <li>Check the new amount. A full sentence, such as “one big onion, cut into chunks”, can work better than one or two words.</li>
+  </ol>
+  <h3>What the labels mean</h3>
+  <div class="scroll"><table>
+    <thead><tr><th scope="col">Label</th><th scope="col">Where the line came from</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge plain">No label</span></td><td>Read from the handwritten page</td></tr>
+      <tr><td><span class="badge">Mum confirmed</span></td><td>Filled in from an answer to an Ask Mum question</td></tr>
+      <tr><td><span class="badge ed">Edited</span></td><td>Changed by hand in the app</td></tr>
+      <tr><td><span class="badge web">From the web</span></td><td>Borrowed from a recipe website</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="find">
+  <h2>Find and edit</h2>
+  <p>In <strong>Recipes</strong>, search by dish or ingredient, or tap a cuisine to narrow the list.</p>
+  <p>Open a recipe and tap <strong>Edit</strong> to change the name, cuisine, ingredients or steps. You can add, remove and reorder lines. Editing never changes the photo of her page.</p>
+  <p>To use your own picture of the dish, tap the camera button at the top of the recipe.</p>
+</section>
+
+<section id="ask">
+  <h2>Ask while cooking</h2>
+  <ol>
+    <li>Tap <strong>Ask</strong>, then the microphone.</li>
+    <li>Ask in Mandarin, Malay or English. Tap again when you finish.</li>
+    <li>Read or listen to the answer, which comes from the recipes in your book.</li>
+  </ol>
+  <p class="note"><strong>Mixing languages in one sentence is less reliable.</strong> In our hardest test, about 5 of 20 heavily mixed sentences were heard fully right. Check what the app heard. Tap <strong>Heard wrong? Fix it</strong> to correct it, or type your question.</p>
+</section>
+
+<section id="ideas">
+  <h2>Ideas from the web</h2>
+  <ol>
+    <li>Tap <strong>Ideas</strong>, then choose one of your dishes or name another.</li>
+    <li>Say what you want to try, such as less oil or spicier, then tap <strong>Search the web</strong>. This can take up to a minute.</li>
+    <li>Compare the websites with your recipe and tap <strong>Try this</strong> on the changes you like.</li>
+    <li>Preview the result, then tap <strong>Save as a new recipe</strong>. Your original stays as it is.</li>
+  </ol>
+  <p>The comparison is written by AI, so open the website to check it. Some dishes return no results.</p>
+</section>
+
+<section id="share">
+  <h2>Share and friends</h2>
+  <h3>Send one recipe</h3>
+  <p>Open the recipe, tap <strong>Share</strong> and pick a card style. Send it as a link, which opens without the app, or as a picture. <strong>Stop sharing</strong> ends the link. It can't take back pictures or copies people have already saved.</p>
+  <h3>Join kitchens</h3>
+  <p>In <strong>Friends</strong>, send your six-character code, or enter someone else's and tap <strong>Join</strong>. You can then read every recipe in each other's books and save copies. Removing a friend ends this for both of you and changes your code.</p>
+</section>
+
+<section id="settings">
+  <h2>Settings</h2>
+  <p>Open Settings from the button at the top of <strong>Recipes</strong>. You can change:</p>
+  <ul>
+    <li>your kitchen name and profile picture</li>
+    <li>the language: English, Chinese, Malay, or English and Chinese together</li>
+    <li>app sounds, volume and vibration</li>
+    <li>whether answers are read aloud</li>
+    <li>whether the screen stays on</li>
+  </ul>
+  <p>The language setting changes the app's buttons and messages. It doesn't translate her recipes.</p>
+</section>
+
+<section id="problems">
+  <h2>Fix a problem</h2>
+  <div class="scroll"><table>
+    <thead><tr><th scope="col">What you see</th><th scope="col">What to do</th></tr></thead>
+    <tbody>
+      <tr><td>Android won't install the file</td><td>Allow your browser to install apps, then open the file again. The app doesn't run on 32-bit phones.</td></tr>
+      <tr><td>The camera or microphone doesn't work</td><td>Open Android's settings for Mak's Buku and allow the camera and microphone.</td></tr>
+      <tr><td>Words or amounts are wrong after a scan</td><td>Take a closer photo in better light, or tap <strong>Edit</strong> and correct the lines.</td></tr>
+      <tr><td>It misheard a question</td><td>Tap <strong>Heard wrong? Fix it</strong>, or type the question.</td></tr>
+      <tr><td>Ideas finds no recipes</td><td>Try again, or use a more common name for the dish.</td></tr>
+      <tr><td>“Too many requests”</td><td>Wait a minute, then try again.</td></tr>
+      <tr><td>“Can't connect”</td><td>Check the internet connection. You may still see your last saved recipe list.</td></tr>
+    </tbody>
+  </table></div>
+  <p>Still stuck? <a href="https://github.com/nathanyap17/maks-buku/issues">Report it on GitHub</a>. Reports are public, so leave out personal details.</p>
+</section>
+
+<section id="privacy">
+  <h2>Privacy</h2>
+  <p class="note"><strong>Your book is tied to your phone.</strong> Uninstalling the app can lose access to it, and there is no way to move a book to another phone yet.</p>
+  <ul>
+    <li><strong>Who can see recipes:</strong> you and the kitchens you join. Recipes saved with version 1.0.0 stay visible to everyone until someone saves them to their book.</li>
+    <li><strong>Share links:</strong> anyone with the link can read that recipe and see your photo of the dish. The photo of her page and her notes are left out.</li>
+    <li><strong>Photos:</strong> location data is removed before they are stored.</li>
+    <li><strong>AI processing:</strong> page photos, recordings and text are sent to ILMU. Ideas also sends the dish name, main ingredients and your request to a web search provider.</li>
+    <li><strong>Storage:</strong> recipes and photos are stored on Google Cloud.</li>
+  </ul>
+  <p>Please don't scan pages that show phone numbers, addresses or other personal details.</p>
+</section>
+
+<section id="developers">
+  <h2>For developers</h2>
+  <p>The Android app is built with Expo and React Native. It talks to a FastAPI server on Google Cloud Run, where LangGraph runs the scan and web search steps. Firestore holds recipes and Cloud Storage holds photos. The home page has an <a href="./#architecture">architecture diagram</a>.</p>
+  <h3>ILMU models</h3>
+  <div class="scroll"><table>
+    <thead><tr><th scope="col">Model</th><th scope="col">Job</th></tr></thead>
+    <tbody>
+      <tr><td><code>ilmu-vision-v1.3</code></td><td>Reads the handwritten page</td></tr>
+      <tr><td><code>ilmu-v3.1</code></td><td>Sorts recipes, writes questions, answers and compares</td></tr>
+      <tr><td><code>ilmu-asr-v4.2</code></td><td>Turns speech into text</td></tr>
+      <tr><td><code>ilmu-glm-5.3</code></td><td>Tries to repair misheard words in mixed speech</td></tr>
+      <tr><td><code>ilmu-tts-v2.1</code></td><td>Speaks questions and answers</td></tr>
+      <tr><td><code>ilmu-glm-5.3-flash</code></td><td>Searches the web for recipes</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Run the server</h3>
+  <p>You need Python 3.11 and an ILMU API key. These PowerShell commands start from the folder where you keep projects.</p>
+<pre tabindex="0" aria-label="Commands to set up the server"><code>git clone https://github.com/nathanyap17/maks-buku.git
+cd maks-buku
+py -3.11 -m venv backend\.venv
+backend\.venv\Scripts\python -m pip install -r backend\requirements.in
+Copy-Item backend\.env.example backend\.env</code></pre>
+  <p>Put your key in <code>backend\.env</code>, and never commit that file. Then start the server:</p>
+<pre tabindex="0" aria-label="Command to start the server"><code>backend\.venv\Scripts\python -m uvicorn app.main:app --app-dir backend --port 8080</code></pre>
+  <p>Recipes are saved in a local folder, so you don't need a Google Cloud account.</p>
+  <h3>Run the app in a browser</h3>
+  <p>You also need Node.js. Open a second terminal in the <code>maks-buku</code> folder.</p>
+<pre tabindex="0" aria-label="Commands to run the app in a browser"><code>cd mobile
+npm install
+Copy-Item .env.example .env
+npx expo start --web</code></pre>
+  <h3>Main API routes</h3>
+  <div class="scroll"><table>
+    <thead><tr><th scope="col">Route</th><th scope="col">What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>POST /api/kitchens</code></td><td>Creates a book and returns its secret key once</td></tr>
+      <tr><td><code>POST /api/recipes/scan</code></td><td>Turns a page photo of up to 8 MB into a recipe</td></tr>
+      <tr><td><code>POST /api/recipes/{id}/clarify</code></td><td>Saves her spoken or typed answer</td></tr>
+      <tr><td><code>POST /api/recipes/ask</code></td><td>Answers a question from the book</td></tr>
+      <tr><td><code>POST /api/scout</code></td><td>Searches the web and compares recipes</td></tr>
+      <tr><td><code>POST /api/recipes/{id}/share</code></td><td>Creates a public link</td></tr>
+    </tbody>
+  </table></div>
+  <p>The app sends its book's key in the <code>X-Kitchen-Key</code> header. The server stores only a hash of it. See the <a href="https://github.com/nathanyap17/maks-buku/blob/main/planning/API_CONTRACT.md">full API contract</a> for every route, and the <a href="https://github.com/nathanyap17/maks-buku#readme">README</a> for building the APK and running tests.</p>
+</section>
+</main>
+</div></div>
+
+<footer><div class="wrap"><p>Documentation for Mak's Buku 1.2.0. Built with ILMUcode for the ILMUcode: Jom Bina Hackathon, by Nathan Yap Jia De.</p></div></footer>
+</body>
+</html>

@@ -89,6 +89,45 @@ Follow one line of the page:
 - A suggested change is dropped if it contains an amount that neither the website nor her recipe gives.
 - Changes are previewed first. Nothing is saved until she says so.
 
+## How ILMU was used
+
+ILMU had two separate jobs, each with its own API key. **ILMUcode helped build the app. The ILMU API runs inside it.**
+
+| | ILMUcode | ILMU API |
+|---|---|---|
+| **What it is** | The coding tool used during development | The AI models the server calls |
+| **What it did** | Wrote the first working server and app, fixed problems found in review, and built the first APK | Reads pages, sorts recipes, listens, answers, speaks and searches the web |
+| **Needed to use the app?** | No | Yes, for every AI feature |
+| **Key name in the dashboard** | `ILMUcode` | `sfws-jbh-ilmu-workspace-26-1` |
+| **Requests** | 365 | 332 |
+| **Tokens** | 10.47 million | 350,950 |
+| **Credit spent** | None shown | RM 0.89 |
+
+<img src="brand/ilmu-usage-by-key.png" alt="ILMU dashboard, usage by API key. The ILMUcode key made 365 requests and used 10.47 million tokens, all on ilmu-glm-5.3-flash. The app's key made 332 requests, used 350,950 tokens and spent RM 0.89 across five models." width="100%">
+
+<sub>Usage by key. The owner's email address and parts of the keys are covered.</sub>
+
+The app's 332 requests, by job:
+
+| Model | Job in the app | Requests | Credit |
+|---|---|---|---|
+| `ilmu-v3.1` | Sorting, questions, answers and comparisons | 132 | RM 0.55 |
+| `ilmu-asr-v4.2` | Speech to text | 97 | RM 0.15 |
+| `ilmu-tts-v2.1` | Text to speech | 57 | RM 0.15 |
+| `ilmu-vision-v1.3` | Reading handwritten pages | 27 | RM 0.05 |
+| `ilmu-glm-5.3-flash` | Web search for Ideas | 19 | None shown |
+
+<img src="brand/ilmu-usage-total.png" alt="ILMU dashboard for the Jom Bina plan, showing 10.9 million tokens, 697 requests and RM 0.89 of credit spent over seven days. The chart rises from zero on 6 December to nearly 11 million tokens on 7 December." width="100%">
+
+<sub>Both keys together: 697 requests. The credit balance is covered.</sub>
+
+**Reading these numbers**
+
+- The chart ends on 7 December 2026, so these figures are a snapshot, not the final total. `ilmu-glm-5.3`, added on 8 December for mixed speech, does not appear in them.
+- Credit per model is rounded, so the rows add up to RM 0.90 instead of RM 0.89.
+- The API requests include development and testing. They do not show how many people used the app.
+- ILMUcode was not the only coding tool. Claude Code's part is listed under [Credits](#credits), and its usage is not in these figures.
+
 ## Privacy
 
 - Each phone has its own recipe book, opened by a secret key kept on that phone. The server stores only a hash of the key.
